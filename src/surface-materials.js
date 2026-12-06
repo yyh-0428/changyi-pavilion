@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sedimentTexel } from './pond-bed.js';
 
 const TAU = Math.PI * 2;
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -14,8 +15,12 @@ function hash(x, y, seed) {
 function noise(u, v, nx, ny, seed) {
   const x = u * nx, y = v * ny, ix = Math.floor(x), iy = Math.floor(y);
   const sx = x - ix, sy = y - iy, fx = sx * sx * (3 - 2 * sx), fy = sy * sy * (3 - 2 * sy);
-  const sample = (a, b) => hash((a % nx + nx) % nx, (b % ny + ny) % ny, seed);
-  return mix(mix(sample(ix, iy), sample(ix + 1, iy), fx), mix(sample(ix, iy + 1), sample(ix + 1, iy + 1), fx), fy);
+  // Wrap each lattice coordinate once rather than once per hash. Most
+  // samples are already inside the periodic texture domain.
+  const a = ix >= 0 && ix < nx ? ix : (ix % nx + nx) % nx;
+  const b = iy >= 0 && iy < ny ? iy : (iy % ny + ny) % ny;
+  const c = a + 1 === nx ? 0 : a + 1, d = b + 1 === ny ? 0 : b + 1;
+  return mix(mix(hash(a,b,seed),hash(c,b,seed),fx),mix(hash(a,d,seed),hash(c,d,seed),fx),fy);
 }
 
 function barkCells(u, v) {
@@ -31,8 +36,10 @@ function barkCells(u, v) {
   return { gap: second - nearest, tone };
 }
 
+const FIELD_SEEDS = Object.freeze({ wood: 0, bark: 117, stone: 529, tile: 911, plaster: 380, endgrain: 771, linen: 0, paper: 0, gateBrick: 1207, gateLime: 1561, sediment: 2671 });
+function smoothEndRadius(x,a,b){const t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
 function field(kind, u, v) {
-  const seed = { wood: 0, bark: 117, stone: 529, tile: 911, plaster: 380, endgrain: 771, linen: 0, paper: 0, gateBrick: 1207, gateLime: 1561 }[kind];
+  const seed = FIELD_SEEDS[kind];
   const broad = noise(u, v, 5, 5, 71 + seed), fine = noise(u, v, 96, 96, 109 + seed);
   if (kind === 'gateBrick') {
     const clay = noise(u, v, 38, 51, 717), sand = noise(u, v, 229, 237, 1003);
@@ -48,6 +55,7 @@ function field(kind, u, v) {
     const color = .91 + broad * .025 + trowel * .035 + sand * .018 - pores * .17;
     return { color: [color, color * .997, color * .982], height: .5 + trowel * .025 + sand * .052 - pores * .24, roughness: .84 + trowel * .11 + pores * .05 };
   }
+  if (kind === 'sediment') return sedimentTexel(u,v);
   if (kind === 'wood') {
     const du = Math.sin((u - .34) * Math.PI), dv = Math.sin((v - .58) * Math.PI);
     const knot = Math.exp(-(du * du * 54 + dv * dv * 21));
@@ -90,13 +98,18 @@ function field(kind, u, v) {
     return { color: [color, color * .997, color * .975], height: .5 + trowel * .025 + sand * .045 - pores * .16, roughness: .82 + trowel * .14 };
   }
   if (kind === 'endgrain') {
-    // A sawn end has annual rings instead of longitudinal fibres.
-    const x = u - .46, y = v - .53, a = Math.atan2(y, x);
-    const radius = Math.hypot(x, y) + Math.sin(a * 3) * .005;
-    const rings = Math.pow(.5 + .5 * Math.sin(radius * 190 + broad * 2), 7);
-    const checks = Math.pow(.5 + .5 * Math.cos(a * 9 + Math.sin(radius * 13)), 70) * clamp((radius - .12) * 2);
-    const color = .78 + broad * .10 - rings * .16 - checks * .28;
-    return { color: [color * 1.018, color, color * .93], height: .5 - rings * .08 - checks * .3 + fine * .025, roughness: .75 + rings * .15 + checks * .1 };
+    // The cut exposes growth rings, vessel pores and radial seasoning checks.
+    // Annual increment is irregular; the same field drives diffuse, relief
+    // and roughness. No painted illumination or fake glossy streaks.
+    const x=u-.47,y=v-.54,angle=Math.atan2(y,x),r=Math.hypot(x,y);
+    const warped=r*(1+.035*Math.sin(3*angle+.4)+.021*Math.cos(5*angle-1.1))+.010*Math.sin(17*r+2*angle)*Math.min(1,r*8);
+    const phase=warped*170+1.25*Math.sin(warped*22)+.53*Math.sin(warped*47);
+    const late=Math.pow(.5+.5*Math.sin(phase),5),transition=Math.pow(.5+.5*Math.sin(phase-.7),2);
+    const pores=Math.pow(1-noise(u,v,137,151,771),8)*(.45+.55*transition);
+    const rays=Math.pow(.5+.5*Math.cos(angle*37+Math.sin(r*15)),16)*smoothEndRadius(r,.04,.24);
+    const checks=Math.pow(.5+.5*Math.cos(angle*7+.23*Math.sin(r*12)+.3),100)*smoothEndRadius(r,.16,.51)*(.5+.5*noise(u,v,12,12,726));
+    const color=.79+broad*.075-late*.14-transition*.025-pores*.24+fine*.022+rays*.025-checks*.31;
+    return {color:[color*1.025,color,color*.945],height:.51-late*.085-pores*.22-checks*.29+rays*.016+fine*.019,roughness:.69+late*.09+pores*.12+checks*.13};
   }
   if (kind === 'linen') {
     const warp = Math.sin(u * TAU * 32), weft = Math.sin(v * TAU * 32);
@@ -173,7 +186,7 @@ function imageField(source, size) {
 }
 
 export function createSurface(kind, sourceImage) {
-  const size = kind === 'linen' || kind === 'paper' ? 128 : kind === 'plaster' || kind === 'endgrain' || kind === 'gateBrick' ? 256 : 512;
+  const size = kind === 'linen' || kind === 'paper' ? 128 : kind === 'plaster' || kind === 'endgrain' || kind === 'gateBrick' || kind === 'sediment' ? 256 : 512;
   const colors = new Uint8ClampedArray(size * size * 4), heights = new Float32Array(size * size);
   const roughness = new Uint8ClampedArray(size * size * 4);
   const source = sourceImage ? imageField(sourceImage, size) : null;
@@ -185,8 +198,12 @@ export function createSurface(kind, sourceImage) {
       data.color = [0, 1, 2].map(c => source.pixels[i * 4 + c] / source.means[c] * .77);
       const relief = source.luminance[i] - source.low[i];
       const depth = kind === 'bark' ? .72 : kind === 'wood' ? .42 : .32;
-      data.height = .5 + relief * depth + (data.height - .5) * .12;
-      data.roughness = clamp(data.roughness * .48 + (.77 - relief * .22) * .52, .60, .98);
+      // Retain the physical microstructure of timber pores and fired clay.
+      // The source is 512²; do not upscale or claim extra scanned resolution.
+      data.height = .5 + relief * depth + (data.height - .5) * (kind === 'bark' ? .12 : .32);
+      data.roughness = kind === 'bark'
+        ? clamp(data.roughness * .48 + (.77 - relief * .22) * .52, .60, .98)
+        : clamp(data.roughness * .66 + (.77 - relief * .22) * .34, .60, .98);
     }
     for (let c = 0; c < 3; c++) colors[i * 4 + c] = clamp(data.color[c]) * 255;
     colors[i * 4 + 3] = 255; heights[i] = data.height;

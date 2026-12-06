@@ -6,6 +6,7 @@ import { buildPavilion } from '../src/model.js';
 import { clayTileGeometry, peachLeafGeometry, peachBlossomGeometry, taperedBranchGeometry } from '../src/detail-geometry.js';
 import { clipToHexagon } from '../src/architecture-geometry.js';
 import { modelMetrics } from '../src/model-optimization.js';
+import { PEACH_SITES,EAVE_PLANE,createPeachPlan,plantCurve,pavilionClearance } from '../src/plant-layout.js';
 import { CLOTH_TIE_Y, clothWave, clothProfile } from '../src/cloth.js';
 import { installCanvas, loadPlaqueMap, loadMaterialImages } from '../scripts/node-canvas.mjs';
 
@@ -125,11 +126,19 @@ test('craft details stay within a bounded budget without removing tiles or garde
   assert.ok(metrics.meshes <= 112);
   assert.ok(metrics.meshes < baseline.meshes);
   const counts = model.root.userData.detailCounts;
-  assert.deepEqual([counts.roofTiles, counts.branches, counts.leaves, counts.blossoms], [9526, 1044, 4752, 2210]);
+  assert.equal(counts.roofTiles,9526);
+  const plans=PEACH_SITES.map(createPeachPlan);
+  assert.equal(counts.branches,plans.reduce((sum,p)=>sum+p.branches.length,0));
+  assert.equal(counts.leaves,plans.reduce((sum,p)=>sum+p.leaves.filter(o=>o.slot<3).length,0));
+  assert.equal(counts.blossoms,plans.reduce((sum,p)=>sum+p.flowers.filter(o=>o.slot<2).length,0));
+  for(const r of counts.treeAudit.filter(r=>r.id!=='arrival'))assert.ok(r.minimumEaveMargin>=0);
   assert.ok(counts.grass.island>5000 && counts.grass.arrival>45000);
   assert.equal(counts.grass.blades,(counts.grass.island+counts.grass.arrival)*6);
   const size = new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3());
-  assert.ok(size.distanceTo(new THREE.Vector3(27.85598373413086, 9.490000247955322, 42.34136724472046)) < 1e-5);
+  // V18 deliberately extends the hidden bank foundation downward; the
+  // established horizontal outline remains identical.
+  assert.ok(Math.abs(size.x-27.85598373413086)<1e-5&&Math.abs(size.z-42.34136724472046)<1e-5);
+  assert.ok(size.y>=9.490000247955322-1e-5&&size.y<14);
   model.root.traverse(object => {
     if (!object.userData.roofSpec) return;
     // Bright green multipliers must not wrap past 255 into magenta tiles.
@@ -244,4 +253,46 @@ test('grass roots follow real top surfaces and interior lawns have no large empt
     const x=2+Math.cos(a)*(13*irregular-.19),z=23+Math.sin(a)*(12.5*irregular-.19);
     assert.ok(distance(x,z)<.18,`unplanted shoreline lobe at ${a}`);
   }
+});
+
+// Verify the actual full building mesh against the same support planes used
+// by the tree planner. The tree adapter independently audits its own vertices.
+test('actual pavilion vertices remain within the planting support planes',()=>{
+  const pavilion=model.root.getObjectByName('六角重檐亭'),point=new THREE.Vector3(),matrix=new THREE.Matrix4(),world=new THREE.Matrix4();
+  const sites=PEACH_SITES.filter(s=>s.island),maxima=sites.map(()=>-Infinity);
+  pavilion.updateWorldMatrix(true,true);
+  pavilion.traverse(o=>{if(!o.isMesh)return;
+    const count=o.isInstancedMesh?o.count:1,p=o.geometry.attributes.position;
+    for(let i=0;i<count;i++){
+      if(o.isInstancedMesh){o.getMatrixAt(i,matrix);world.multiplyMatrices(o.matrixWorld,matrix);}else world.copy(o.matrixWorld);
+      for(let j=0;j<p.count;j++){
+        point.fromBufferAttribute(p,j).applyMatrix4(world);
+        assert.ok(pavilionClearance(point.x,point.y,point.z)<=0,`Pavilion vertex outside finite guard: ${o.name}`);
+        sites.forEach((site,k)=>{maxima[k]=Math.max(maxima[k],point.x*Math.cos(site.angle)+point.z*Math.sin(site.angle));});
+      }
+    }
+  });
+  maxima.forEach((m,i)=>assert.ok(m<EAVE_PLANE,`${sites[i].id}: building projects ${m} beyond guard`));
+});
+test('branch skin normals point outward and its ends form closed caps',()=>{
+  const g=taperedBranchGeometry([new THREE.Vector3(0,0,0),new THREE.Vector3(0,1,0)],.1,.04,8),p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<9*11;i++){const radial=new THREE.Vector3(p.getX(i),0,p.getZ(i));assert.ok(radial.dot(new THREE.Vector3().fromBufferAttribute(n,i))>0);}
+  const edges=new Map(),key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(x=>x.toFixed(6)).join(',');
+  for(let i=0;i<g.index.count;i+=3)for(let j=0;j<3;j++){const a=key(g.index.getX(i+j)),b=key(g.index.getX(i+(j+1)%3)),k=[a,b].sort().join('|');edges.set(k,(edges.get(k)||0)+1);}
+  for(const count of edges.values())assert.equal(count,2);
+});
+test('planner arc-length lookup agrees with the real Three.js branch centreline',()=>{
+  for(const site of PEACH_SITES)for(const b of createPeachPlan(site).branches){const a=plantCurve(b.points),c=new THREE.CatmullRomCurve3(b.points.map(p=>new THREE.Vector3(...p)));for(const u of [0,.13,.37,.61,.89,1])assert.ok(new THREE.Vector3(...a.at(u)).distanceTo(c.getPointAt(u))<1e-6);}
+});
+
+test('V20 timber cut integration uses shared standard PBR materials and retains compact bounded UVs',()=>{
+  const stats=model.root.userData.detailCounts.timberCuts;
+  assert.ok(stats.components>0&&stats.triangles>0&&stats.materials<=2);
+  const materials=new Set();let triangles=0;
+  model.root.traverse(o=>{if(o.isMesh&&['wood·木端面','darkWood·木端面'].includes(o.material.name)){
+    materials.add(o.material);triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
+    assert.ok(o.material.isMeshStandardMaterial&&o.material.map&&o.material.normalMap&&o.material.roughnessMap);
+    const uv=o.geometry.attributes.uv;for(let i=0;i<uv.count;i++){assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1);assert.ok(uv.getY(i)>=0&&uv.getY(i)<=1);}
+  }});
+  assert.equal(triangles,stats.triangles);assert.equal(materials.size,stats.materials);
 });

@@ -2,6 +2,7 @@ import { sampleHabitat, WATER_LEVEL, FISH_CENTRES } from './fish-habitat.js';
 
 export const FIXED_STEP=1/60;
 export const FISH_STRIDE=12;
+const TURN_BLEND=1-Math.exp(-FIXED_STEP*3.8),VERTICAL_BLEND=1-Math.exp(-FIXED_STEP*1.7),PITCH_BLEND=1-Math.exp(-FIXED_STEP*3);
 const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export function fishRandom(seed) { let value=seed>>>0;return()=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296;}; }
@@ -77,8 +78,9 @@ export class FishSimulation {
       for(let gz=Math.max(0,cz-2);gz<=Math.min(this.gridSize-1,cz+2);gz++)for(let gx=Math.max(0,cx-2);gx<=Math.min(this.gridSize-1,cx+2);gx++) {
         for(let j=this.head[gz*this.gridSize+gx];j!==-1;j=this.next[j]) {
           if(i===j)continue;
-          const rx=x-this.px[j],ry=y-this.py[j],rz=z-this.pz[j],distance=Math.hypot(rx,ry,rz);
-          if(distance>3.5)continue;
+          const rx=x-this.px[j],ry=y-this.py[j],rz=z-this.pz[j];
+          if(rx*rx+ry*ry+rz*rz>12.25)continue;
+          const distance=Math.hypot(rx,ry,rz);
           neighbours++;alignX+=this.pvx[j];alignZ+=this.pvz[j];cohesionX+=this.px[j]-x;cohesionZ+=this.pz[j]-z;
           const safe=radius+this.radius[j],separation=Math.max(0,(safe+.80-distance)/.80);
           dx+=rx/(distance||1)*separation*2.5;dz+=rz/(distance||1)*separation*2.5;
@@ -86,8 +88,9 @@ export class FishSimulation {
           const rvx=this.pvx[i]-this.pvx[j],rvy=this.pvy[i]-this.pvy[j],rvz=this.pvz[i]-this.pvz[j];
           const v2=rvx*rvx+rvy*rvy+rvz*rvz;
           const t=clamp(-(rx*rvx+ry*rvy+rz*rvz)/(v2+1e-8),0,1.8);
-          const ax=rx+rvx*t,ay=ry+rvy*t,az=rz+rvz*t,approach=Math.hypot(ax,ay,az);
-          if(t>0 && approach<safe+.32) {
+          const ax=rx+rvx*t,ay=ry+rvy*t,az=rz+rvz*t;
+          if(t>0 && ax*ax+ay*ay+az*az<(safe+.32)**2) {
+            const approach=Math.hypot(ax,ay,az);
             let avoidX=ax,avoidZ=az,l=Math.hypot(avoidX,avoidZ);
             if(l<.08){avoidX=-rz;avoidZ=rx;l=Math.hypot(avoidX,avoidZ)||1;}
             const force=(safe+.32-approach)/(safe+.32)*(1.7/(.5+t));
@@ -103,7 +106,7 @@ export class FishSimulation {
       dx+=this.habitat[1]*shoreWeight*3.4;dz+=this.habitat[2]*shoreWeight*3.4;
       const wanted=Math.atan2(dz,dx),error=angle(wanted-this.yaw[i]);
       const targetTurn=clamp(error*1.8,-1.05,1.05);
-      this.turn[i]+=(targetTurn-this.turn[i])*(1-Math.exp(-dt*3.8));this.yaw[i]=angle(this.yaw[i]+this.turn[i]*dt);
+      this.turn[i]+=(targetTurn-this.turn[i])*TURN_BLEND;this.yaw[i]=angle(this.yaw[i]+this.turn[i]*dt);
       const burst=.80+.24*Math.sin(this.time*.46+i*.81)+.12*Math.sin(this.time*.17+i*2.4);
       const speed=this.cruise[i]*clamp(burst,.50,1.15)*(1-.25*Math.min(1,Math.abs(error)));
       const forwardX=Math.cos(this.yaw[i]),forwardZ=Math.sin(this.yaw[i]);
@@ -116,10 +119,10 @@ export class FishSimulation {
       const top=WATER_LEVEL-radius-.065,bottom=this.habitat[3]+radius+.10;
       const targetY=clamp(-.93+Math.sin(this.time*.16+i*1.37)*.27,Math.min(bottom,top),top);
       const verticalTarget=clamp((targetY-y)*.5,-.115,.115);
-      this.vy[i]+=(verticalTarget-this.vy[i])*(1-Math.exp(-dt*1.7));
+      this.vy[i]+=(verticalTarget-this.vy[i])*VERTICAL_BLEND;
       this.x[i]+=this.vx[i]*dt;this.y[i]+=this.vy[i]*dt;this.z[i]+=this.vz[i]*dt;
       const pace=Math.hypot(this.vx[i],this.vz[i]);
-      this.pitch[i]+=(Math.atan2(this.vy[i],Math.max(.08,pace))-this.pitch[i])*(1-Math.exp(-dt*3));
+      this.pitch[i]+=(Math.atan2(this.vy[i],Math.max(.08,pace))-this.pitch[i])*PITCH_BLEND;
       this.phase[i]=(this.phase[i]+TAU*(.62+pace/(this.size[i]*1.24)*1.7)*dt)%TAU;
     }
     // Non-penetration constraints are the safety net, not the locomotion driver.
@@ -130,9 +133,10 @@ export class FishSimulation {
         const cx=Math.floor((this.x[i]+24)/2),cz=Math.floor((this.z[i]+24)/2);
         for(let gz=Math.max(0,cz-1);gz<=Math.min(this.gridSize-1,cz+1);gz++)for(let gx=Math.max(0,cx-1);gx<=Math.min(this.gridSize-1,cx+1);gx++)for(let j=this.head[gz*this.gridSize+gx];j!==-1;j=this.next[j]) {
           if(j<=i)continue;
-          let dx=this.x[i]-this.x[j],dy=this.y[i]-this.y[j],dz=this.z[i]-this.z[j],distance=Math.hypot(dx,dy,dz);
+          let dx=this.x[i]-this.x[j],dy=this.y[i]-this.y[j],dz=this.z[i]-this.z[j];
           const target=this.radius[i]+this.radius[j]+.018;
-          if(distance>=target)continue;
+          if(dx*dx+dy*dy+dz*dz>=target*target)continue;
+          let distance=Math.hypot(dx,dy,dz);
           const correction=(target-distance)*.501;penetration=Math.max(penetration,correction);
           if(distance<1e-9){dx=i%2?1:-1;dy=0;dz=.5;distance=Math.hypot(dx,dz);}
           const nx=dx/distance,ny=dy/distance,nz=dz/distance;

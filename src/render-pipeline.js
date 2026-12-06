@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { WATER_LEVEL } from './water-optics.js';
 
-export const RENDER_LAYERS=Object.freeze({shared:0,fish:1,aboveWater:2,belowWater:3});
+export const RENDER_LAYERS=Object.freeze({shared:0,fish:1,aboveWater:2,belowWater:3,pondFloor:4});
 
 // Render once after the scene graph has been updated. The water's nested renders
 // reuse those same world matrices; camera and shadow matrices remain automatic.
@@ -36,7 +37,7 @@ export function worldHeightRange(object) {
   return {min,max};
 }
 
-export function partitionWaterPasses(roots,{waterLevel=-.15,margin=.02}={}) {
+export function partitionWaterPasses(roots,{waterLevel=WATER_LEVEL,margin=.02}={}) {
   const records=[];
   function visit(object,moving=false) {
     moving ||= Boolean(object.userData.dynamic);

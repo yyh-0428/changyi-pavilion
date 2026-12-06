@@ -25,7 +25,7 @@ button svg { width: 19px; height: 19px; stroke-width: 1.4; flex: 0 0 auto; }
 .text-action:hover { color: var(--accent); border-color: var(--accent); }
 .inscription { position: absolute; pointer-events: none; z-index: 1; left: 7%; top: 25%; opacity: 1; transform: translateY(0); transition: opacity 1.4s .2s, transform 1.4s .2s; }
 .ready .inscription { opacity: 1; transform: translateY(0); }
-#experience:not([data-view="overview"]) .inscription { opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+#experience:not([data-view="overview"]):not([data-poem-view="true"]) .inscription { opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 #experience:not([data-view="overview"]) .masthead::before { content: ""; position: absolute; z-index: -1; inset: -30px -44px -16px; background: var(--glass); backdrop-filter: blur(6px); }
 .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
 .fine-rule { display: inline-block; width: 30px; height: 1px; background: currentColor; opacity: .55; }
@@ -140,3 +140,15 @@ h1 { font-weight: 400; font-size: 70px; line-height: 1.2; margin: 23px 0 31px; t
   #toast { bottom: 70px; }
 }
 @media (max-width: 760px) and (min-height: 501px) { #render-error { right: 16px; left: 16px; bottom: max(22px, env(safe-area-inset-bottom)); } }
+
+/* V15: a quiet quality selector, not a game-style overlay. */
+#quality-select { font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; padding: 2px 0; max-width: 96px; cursor: pointer; }
+#quality-select option { color: #243b34; background: #f5f5ed; }
+#quality-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media(max-height:500px){.scene-caption{display:flex;grid-column:1/-1;} }
+
+#perf-debug { position: absolute; z-index: 15; top: 90px; right: 18px; margin: 0; padding: 10px 12px; color: #e7ece7; background: #13221eea; font: 11px/1.65 ui-monospace,monospace; border-radius: 6px; pointer-events: none; white-space: pre-wrap; max-width: calc(100% - 36px); }
+
+/* V31: fix selected-item visibility and narrow dialog clipping; preserve existing palette and layout. */
+.tool-menu button[aria-checked="true"] { color: var(--accent); background: var(--line); }
+@media(max-width:370px){ #poem-dialog { padding-inline: 16px; } .couplet { gap: 9px; font-size: 16px; } }

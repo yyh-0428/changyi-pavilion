@@ -20,7 +20,7 @@ function craftFixture() {
   root.updateMatrixWorld(true);return {root,counts,seats};
 }
 
-test('both overview cameras keep the pavilion clear while distant shores retain mist',()=>{
+test('both overview cameras and the maximum zoom keep foreground clear; distant air fallback remains',()=>{
   for(const theme of ['sunset','moonlight']) {
     const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(),fill=new THREE.DirectionalLight();
     applyLighting(theme,{scene,sun,fill});assert.equal(scene.fog.isFog,true);
@@ -31,7 +31,8 @@ test('both overview cameras keep the pavilion clear while distant shores retain 
         assert.equal(THREE.MathUtils.smoothstep(depth,scene.fog.near,scene.fog.far),0);
       }
     }
-    assert.ok(THREE.MathUtils.smoothstep(120,scene.fog.near,scene.fog.far)>.2);
+    assert.equal(THREE.MathUtils.smoothstep(100,scene.fog.near,scene.fog.far),0);
+    assert.ok(THREE.MathUtils.smoothstep(400,scene.fog.near,scene.fog.far)>.2);
   }
 });
 

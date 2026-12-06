@@ -10,6 +10,7 @@ export function detailRandom(index, salt = 0) {
 export function timberUV(geometry, axis = 'y') {
   const { position: p, normal: n, uv } = geometry.attributes;
   const along = { x: 0, y: 1, z: 2 }[axis], a = (along + 1) % 3, b = (along + 2) % 3;
+  geometry.userData.timberAxis=along;
   const point = new THREE.Vector3(), normal = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     point.fromBufferAttribute(p, i); normal.fromBufferAttribute(n, i);

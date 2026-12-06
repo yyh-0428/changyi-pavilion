@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { meadowNoise } from './detail-geometry.js';
 import { detailRandom } from './surface-finishing.js';
+import { PEACH_SITES } from './plant-layout.js';
+import {gardenPlantFootprint} from './garden-planting-v33.js';
 
 export const MEADOW_SPACING = .098;
 
@@ -36,19 +38,20 @@ export function createMeadowSampler({ islandOutline, shoreOutline, pathPoints, s
       height=surfaceHeight(x,z,island);
       if(!Number.isFinite(height) || height<-.118)return null;
     }
+    if(gardenPlantFootprint(x,z,island))return null;
     let walk;
     if (island) {
       const hex = Math.max(Math.abs(x*Math.sqrt(3)/2+z*.5),Math.abs(z),Math.abs(x*Math.sqrt(3)/2-z*.5));
       // The ashlar face and stair/bridge footprints, with room for blade tips.
       if (hex < 3.73 || (Math.abs(x)<1.32 && z>2.9)) return null;
-      if (Math.hypot(x+5.05,z+1.2)<.29 || Math.hypot(x-4.8,z+2.25)<.22) return null;
+      if (PEACH_SITES.some(site=>site.island && Math.hypot(x-site.x,z-site.z)<site.rootRadius)) return null;
       walk = hex-3.67;
     } else {
       walk = pathClearance(x,z,pathPoints);
       if (walk < .985) return null;
       const gx=(x-4.7)*Math.cos(.57)-(z-16.3)*Math.sin(.57), gz=(x-4.7)*Math.sin(.57)+(z-16.3)*Math.cos(.57);
       if (Math.abs(gx)<2.51 && Math.abs(gz)<.40) return null;
-      if (Math.hypot(x+3,z-14.5)<.28 || [-1.48,1.51].some(lx=>Math.hypot(x-lx,z-11.8)<.34)) return null;
+      if (PEACH_SITES.some(site=>!site.island && Math.hypot(x-site.x,z-site.z)<site.rootRadius) || [-1.48,1.51].some(lx=>Math.hypot(x-lx,z-11.8)<.34)) return null;
     }
     return { edge, walk, height };
   };

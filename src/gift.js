@@ -1,93 +1,39 @@
 import './style.css';
-import { createIcons, Feather, SunMedium, Moon, Rotate3d, ScanEye, Plus, Minus, Download, Maximize, Minimize, Mountain, Landmark, Lamp, Flower2, Fish, Image, Box, X, RotateCw } from 'lucide';
-
-const icons = { Feather, SunMedium, Moon, Rotate3d, ScanEye, Plus, Minus, Download, Maximize, Minimize, Mountain, Landmark, Lamp, Flower2, Fish, Image, Box, X, RotateCw };
-const $ = selector => document.querySelector(selector), experience = $('#experience');
-const verses = [
-  ['银汉低回傍霓裳，', '明月窥帘照玉珰。'],
-  ['若教春色妒卿妆，', '桃李无言自敛芳。'],
-  ['瑶台纵有月华凉，', '不及携卿看夕阳。'],
-  ['此生相守鬓成霜，', '愿挽星河缀嫁裳。'],
-];
-let sceneActions, selectedView, toastTimer;
-createIcons({ icons });
-
-function toast(message) {
-  clearTimeout(toastTimer); $('#toast').textContent = message; $('#toast').classList.add('visible');
-  toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 3500);
-}
-function setVerse(index) {
-  $('#scene-verse').replaceChildren(document.createTextNode(verses[index][0]), document.createElement('br'), document.createTextNode(verses[index][1]));
-  document.querySelectorAll('[data-stanza]').forEach(button => {
-    const active = Number(button.dataset.stanza) === index;
-    button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
-  });
-}
-function setTheme(value, changeVerse = true) {
-  experience.dataset.theme = value;
-  document.querySelectorAll('[data-light]').forEach(button => {
-    const active = button.dataset.light === value;
-    button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
-  });
-  $('#scene-time').textContent = value === 'moonlight' ? '月夜 · 亥时' : '夕照 · 酉时';
-  if (changeVerse) setVerse(value === 'moonlight' ? 0 : 2);
-}
-function closeMenus() {
-  for (const name of ['view', 'download']) { $(`#${name}-menu`).hidden = true; $(`#${name}-open`).setAttribute('aria-expanded', 'false'); }
-}
-const poem = $('#poem-dialog');
-for (const id of ['#poem-open', '#poem-open-fallback']) $(id).addEventListener('click', () => {
-  closeMenus(); if (!poem.open) poem.showModal();
-});
-$('#poem-close').addEventListener('click', () => poem.close());
-poem.addEventListener('click', event => {
-  const r = poem.getBoundingClientRect();
-  if (event.target === poem && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) poem.close();
-});
-document.querySelectorAll('[data-stanza]').forEach(button => button.addEventListener('click', () => {
-  const index = Number(button.dataset.stanza), theme = index === 0 || index === 3 ? 'moonlight' : 'sunset';
-  setVerse(index); setTheme(theme, false);
-  selectedView = ['inside', 'blossom', 'overview', 'architecture'][index];
-  sceneActions?.setTheme(theme, false); sceneActions?.setView(selectedView);
-  poem.close();
-}));
-document.querySelectorAll('[data-light]').forEach(button => button.addEventListener('click', () => {
-  setTheme(button.dataset.light); sceneActions?.setTheme(button.dataset.light, false);
-}));
-$('#reload').addEventListener('click', () => location.reload());
-$('#fullscreen').addEventListener('click', async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else if (experience.requestFullscreen) await experience.requestFullscreen();
-    else toast('当前浏览器暂不支持全屏');
-  } catch { toast('当前浏览器暂不支持全屏'); }
-});
-document.addEventListener('fullscreenchange', () => {
-  const full = Boolean(document.fullscreenElement), button = $('#fullscreen');
-  button.innerHTML = `<i data-lucide="${full ? 'minimize' : 'maximize'}"></i>`;
-  button.dataset.tip = full ? '退出全屏' : '全屏'; button.setAttribute('aria-label', button.dataset.tip); createIcons({ icons });
-});
-setVerse(2);
-
-function showRenderError() {
-  sceneActions = undefined; closeMenus();
-  experience.classList.add('fallback'); experience.classList.remove('ready'); experience.dataset.view = 'overview';
-  $('#render-error').hidden = false; $('#loading').hidden = true;
-  $('.scene-controls').hidden = true; $('.view-shortcuts').hidden = true;
-  $('#scene').querySelector('canvas')?.setAttribute('hidden', '');
-}
-
-const ui = {
-  toast, setTheme, closeMenus, showRenderError,
-  connectScene(actions) {
-    sceneActions = actions;
-    actions.setTheme(experience.dataset.theme, false);
-    if (selectedView) actions.setView(selectedView, false);
-    $('.scene-controls').inert = false; $('.view-shortcuts').inert = false;
-  },
-};
-
-// The dedication and complete poem work before Three.js even downloads.
-import('./main.js').then(({ start }) => start(ui)).catch(error => {
-  console.error('Pavilion initialization failed', error); showRenderError();
-});
+import { createIcons, Feather, SunMedium, Moon, Rotate3d, ScanEye, Plus, Minus, Download, Maximize, Minimize, Mountain, Landmark, Lamp, Flower2, Fish, Image, Box, X, RotateCw, Ship } from 'lucide';
+import {VERSES, VIEW_LABELS, defaultVerse, validTheme, validView} from './view-state-v31.js';
+const icons={Feather,SunMedium,Moon,Rotate3d,ScanEye,Plus,Minus,Download,Maximize,Minimize,Mountain,Landmark,Lamp,Flower2,Fish,Image,Box,X,RotateCw,Ship};
+const $=selector=>document.querySelector(selector),experience=$('#experience');
+let sceneActions, pendingPoemView, toastTimer, selectedVerse=2, menuName=null, poemOpener=null, modelBusy=false,imageBusy=false;
+createIcons({icons});
+function toast(message){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').classList.add('visible');toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3500);}
+function setVerse(index){if(!VERSES[index])return;selectedVerse=index;const {lines}=VERSES[index];$('#scene-verse').replaceChildren(document.createTextNode(lines[0]),document.createElement('br'),document.createTextNode(lines[1]));document.querySelectorAll('[data-stanza]').forEach(button=>{const active=Number(button.dataset.stanza)===index;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});}
+function setTheme(value,changeVerse=true){if(!validTheme(value))return;const changed=experience.dataset.theme!==value;experience.dataset.theme=value;document.querySelectorAll('[data-light]').forEach(button=>{const active=button.dataset.light===value;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});$('#scene-time').textContent=value==='moonlight'?'月夜 · 亥时':'夕照 · 酉时';if(changeVerse&&changed)setVerse(defaultVerse(value));}
+function setViewState(name){if(!validView(name))return;experience.dataset.view=name;$('#view-name').textContent=VIEW_LABELS[name];document.querySelectorAll('button[data-view]').forEach(button=>{const active=button.dataset.view===name;if(button.getAttribute('role')==='menuitemradio')button.setAttribute('aria-checked',String(active));else button.setAttribute('aria-pressed',String(active));});}
+function requestView(name){if(!validView(name)||!sceneActions)return;experience.dataset.poemView='false';sceneActions.setView(name);}
+function closeMenus(restore=false){const opener=menuName&&$(`#${menuName}-open`);for(const name of ['view','download']){$(`#${name}-menu`).hidden=true;$(`#${name}-open`).setAttribute('aria-expanded','false');}menuName=null;if(restore)opener?.focus();}
+function menuItems(name){return [...$(`#${name}-menu`).querySelectorAll('button:not(:disabled)')];}
+function openMenu(name,last=false){closeMenus();menuName=name;const menu=$(`#${name}-menu`);menu.hidden=false;$(`#${name}-open`).setAttribute('aria-expanded','true');const items=menuItems(name),selected=menu.querySelector('[aria-checked="true"]');(last?items.at(-1):selected||items[0])?.focus();}
+for(const name of ['view','download']){const opener=$(`#${name}-open`),menu=$(`#${name}-menu`);opener.addEventListener('click',()=>{if(menuName===name)closeMenus(true);else openMenu(name);});opener.addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();openMenu(name,event.key==='ArrowUp');}});menu.addEventListener('keydown',event=>{const items=menuItems(name),i=items.indexOf(document.activeElement);let next;if(event.key==='ArrowDown')next=items[(i+1)%items.length];else if(event.key==='ArrowUp')next=items[(i+items.length-1)%items.length];else if(event.key==='Home')next=items[0];else if(event.key==='End')next=items.at(-1);else if(event.key==='Escape'){event.preventDefault();closeMenus(true);return;}else if(event.key==='Tab'){closeMenus(true);return;}else return;event.preventDefault();next?.focus();});}
+document.addEventListener('click',event=>{if(menuName&&!event.target.closest('.menu-anchor'))closeMenus();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menuName)closeMenus(true);});
+document.querySelectorAll('button[data-view]').forEach(button=>button.addEventListener('click',()=>{requestView(button.dataset.view);closeMenus(true);}));
+const poem=$('#poem-dialog');
+for(const id of ['#poem-open','#poem-open-fallback'])$(id).addEventListener('click',event=>{closeMenus();if(!poem.open){poemOpener=event.currentTarget;poem.showModal();poem.querySelector('[aria-pressed="true"]')?.focus();}});
+$('#poem-close').addEventListener('click',()=>poem.close());
+poem.addEventListener('close',()=>{if(poemOpener?.isConnected&&!poemOpener.hidden)poemOpener.focus();});
+poem.addEventListener('click',event=>{const r=poem.getBoundingClientRect();if(event.target===poem&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))poem.close();});
+document.querySelectorAll('[data-stanza]').forEach(button=>button.addEventListener('click',()=>{const i=Number(button.dataset.stanza),entry=VERSES[i];if(!entry)return;setVerse(i);setTheme(entry.theme,false);experience.dataset.poemView='true';pendingPoemView=entry.view;if(sceneActions){sceneActions.setTheme(entry.theme,false,false);sceneActions.setView(entry.view);pendingPoemView=undefined;}poem.close();}));
+document.querySelectorAll('[data-light]').forEach(button=>button.addEventListener('click',()=>{const theme=button.dataset.light;if(experience.dataset.theme===theme)return;setTheme(theme);sceneActions?.setTheme(theme,false);}));
+$('#orbit-toggle').addEventListener('click',()=>sceneActions?.toggleOrbit());
+$('#zoom-in').addEventListener('click',()=>sceneActions?.zoom(.84));$('#zoom-out').addEventListener('click',()=>sceneActions?.zoom(1.19));
+$('#quality-select').addEventListener('change',event=>sceneActions?.setQuality(event.target.value));
+$('#save-image').addEventListener('click',async()=>{closeMenus(true);if(imageBusy||!sceneActions)return;imageBusy=true;const button=$('#save-image');button.disabled=true;button.setAttribute('aria-busy','true');try{await sceneActions.saveImage();}catch(error){console.error('Image export failed',error);toast('此景暂未能保存，请再试一次');}finally{imageBusy=false;button.disabled=false;button.removeAttribute('aria-busy');}});
+for(const id of ['save-model','save-compatible'])$(`#${id}`).addEventListener('click',async()=>{closeMenus(true);if(modelBusy||!sceneActions)return;modelBusy=true;const buttons=[$('#save-model'),$('#save-compatible')];buttons.forEach(b=>{b.disabled=true;b.setAttribute('aria-busy','true');});try{await sceneActions.saveModel(id==='save-compatible'?'compatible':'compact');}catch(error){console.error('Scene export failed',error);toast('场景暂未能保存，请再试一次');}finally{modelBusy=false;buttons.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});}});
+$('#reload').addEventListener('click',()=>location.reload());
+$('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(experience.requestFullscreen)await experience.requestFullscreen();else toast('当前浏览器暂不支持全屏');}catch{toast('当前浏览器暂不支持全屏');}});
+document.addEventListener('fullscreenchange',()=>{const full=Boolean(document.fullscreenElement),button=$('#fullscreen');button.innerHTML=`<i data-lucide="${full?'minimize':'maximize'}"></i>`;button.dataset.tip=full?'退出全屏':'全屏';button.setAttribute('aria-label',button.dataset.tip);createIcons({icons});});
+setVerse(2);setViewState('overview');
+function showRenderError(){sceneActions=undefined;closeMenus();experience.classList.add('fallback');experience.classList.remove('ready');setViewState('overview');$('#render-error').hidden=false;$('#loading').hidden=true;$('.scene-controls').hidden=true;$('.view-shortcuts').hidden=true;$('#scene').querySelector('canvas')?.setAttribute('hidden','');}
+const ui={toast,setTheme,setViewState,requestView,closeMenus,showRenderError,verse:()=>[...VERSES[selectedVerse].lines],connectScene(actions){sceneActions=actions;actions.setTheme(experience.dataset.theme,false,false);if(pendingPoemView){actions.setView(pendingPoemView,false);pendingPoemView=undefined;}},markReady(){experience.classList.add('ready');$('#loading').setAttribute('aria-hidden','true');$('.scene-controls').inert=false;$('.view-shortcuts').inert=false;}};
+// The complete dedication and poem remain available in the fallback.
+import('./main.js').then(({start})=>start(ui)).catch(error=>{console.error('Pavilion initialization failed',error);showRenderError();});

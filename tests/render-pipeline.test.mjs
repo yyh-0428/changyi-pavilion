@@ -18,8 +18,9 @@ async function lakeFixture(t) {
   for(const [key,value] of Object.entries({innerWidth:1440,innerHeight:900,devicePixelRatio:1}))setGlobal(t,key,value);
   let target=null;
   const renderer={capabilities:{getMaxAnisotropy:()=>4},getRenderTarget:()=>target,setRenderTarget:value=>{target=value;},xr:{enabled:false},shadowMap:{autoUpdate:true},state:{buffers:{depth:{setMask(){}}}},render(){}};
-  const lake=await createLake({renderer,mobile:false,reducedMotion:false,sun:new THREE.DirectionalLight()});
-  return {lake,renderer};
+  const sun=new THREE.DirectionalLight();
+  const lake=await createLake({renderer,mobile:false,reducedMotion:false,sun});
+  return {lake,renderer,sun};
 }
 
 test('only complete, static objects beyond the water clip guard change passes',()=>{
@@ -107,4 +108,34 @@ test('HDR precompile includes the fish camera and restores the active target on 
   await lake.prepare(renderer,scene);assert.equal(compiled,1);assert.equal(renderer.getRenderTarget(),screenTarget);
   renderer.compileAsync=async()=>{throw new Error('compile failed');};
   await assert.rejects(lake.prepare(renderer,scene),/compile failed/);assert.equal(renderer.getRenderTarget(),screenTarget);
+});
+
+test('runtime cache refreshes both passes on camera motion and only due passes when stationary',async t=>{
+  const {lake,renderer}=await lakeFixture(t),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(39,1.6,.1,800);
+  camera.position.set(4,5,8);camera.lookAt(0,0,0);camera.updateMatrixWorld();scene.add(lake.water);scene.updateMatrixWorld(true);
+  const {QUALITY}=await import('../src/render-quality.js');lake.setQuality(QUALITY.balanced);
+  const bg=new THREE.Color('#678899');scene.background=bg;
+  const passes=[];renderer.render=(s,c)=>passes.push([Boolean(c.userData.refractor),s.background]);
+  const draw=time=>{lake.update(time);lake.water.onBeforeRender(renderer,scene,camera);assert.equal(scene.background,bg);assert.equal(lake.water.visible,true);return lake.stats().lastPasses;};
+  assert.equal(draw(0),2);assert.equal(draw(.01),0);assert.equal(draw(.04),1);assert.equal(passes.at(-1)[0],true);assert.equal(passes.at(-1)[1],null);
+  camera.position.x+=.01;camera.updateMatrixWorld();assert.equal(draw(.045),2);
+  lake.setTheme(true);assert.equal(draw(.05),2);
+  lake.invalidate();assert.equal(draw(.055),2);
+  assert.equal(passes[0][1],bg);assert.equal(renderer.shadowMap.autoUpdate,true);
+});
+
+// Runs with the installed, pinned Three.js, using real light / target objects
+// and mocked draw submission. Actual GPU core coverage is separate.
+test('V16 water reuses an existing PCF shadow target and safely clears disposed or unsupported targets',async t=>{
+  const {lake,renderer,sun}=await lakeFixture(t),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(39,1.6,.1,800);
+  scene.add(sun,lake.water);camera.position.set(4,5,8);camera.lookAt(0,0,0);camera.updateMatrixWorld();scene.updateMatrixWorld(true);
+  const uniforms=lake.water.material.uniforms;sun.castShadow=true;sun.shadow.map=new THREE.WebGLRenderTarget(512,512);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  lake.water.onBeforeRender(renderer,scene,camera);
+  assert.equal(uniforms.waterShadowReady.value,1);assert.equal(uniforms.waterShadowMap.value,sun.shadow.map.texture);assert.deepEqual(uniforms.waterShadowTexel.value.toArray(),[1/512,1/512]);
+  renderer.shadowMap.type=THREE.VSMShadowMap;lake.water.onBeforeRender(renderer,scene,camera);
+  assert.equal(uniforms.waterShadowReady.value,0);assert.equal(uniforms.waterShadowMap.value,null);
+  sun.shadow.map.dispose();sun.shadow.map=null;renderer.shadowMap.type=THREE.PCFShadowMap;
+  lake.water.onBeforeRender(renderer,scene,camera);assert.equal(uniforms.waterShadowReady.value,0);
+  lake.dispose();
 });

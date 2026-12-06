@@ -56,8 +56,22 @@ export function taperedBranchGeometry(points, baseRadius, tipRadius, segments = 
       uvs.push(j / sides * Math.max(1, Math.round(baseRadius * Math.PI * 2 / .42)), t * length / .9);
       if (i < segments && j < sides) {
         const a = i * (sides + 1) + j, b = a + sides + 1;
-        indices.push(a, b, a + 1, b, b + 1, a + 1);
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
       }
+    }
+  }
+  // Close both ends using separate rim vertices so the cut surface does not
+  // pull the bark normals toward the end grain. Side rings retain their indices.
+  for (const end of [0,1]) {
+    const center=curve.getPointAt(end), offset=positions.length/3, ring=end*segments*(sides+1);
+    positions.push(...center.toArray());uvs.push(.5,.5);
+    for(let j=0;j<=sides;j++) {
+      positions.push(...positions.slice((ring+j)*3,(ring+j)*3+3));
+      const angle=j/sides*2*Math.PI;uvs.push(.5+.5*Math.cos(angle),.5+.5*Math.sin(angle));
+    }
+    for(let j=0;j<sides;j++) {
+      if(end)indices.push(offset,offset+1+j,offset+2+j);
+      else indices.push(offset,offset+2+j,offset+1+j);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -176,7 +190,7 @@ export function grassClumpGeometry() {
 }
 
 // Five cupped petals, with a warm throat and rounded tips instead of ellipsoids.
-export function peachBlossomGeometry() {
+export function peachBlossomGeometry(segments = 8) {
   const positions = [], colors = [], uvs = [], indices = [];
   const throat = new THREE.Color('#e6adb4'), edge = new THREE.Color('#fff4f5');
   for (let petal = 0; petal < 5; petal++) {
@@ -187,17 +201,17 @@ export function peachBlossomGeometry() {
       const color = throat.clone().lerp(edge, t); colors.push(color.r, color.g, color.b);
     };
     add(0, .008, .028, .4);
-    for (const radius of [.52, 1]) for (let i = 0; i < 8; i++) {
-      const theta = i / 8 * Math.PI * 2;
+    for (const radius of [.52, 1]) for (let i = 0; i < segments; i++) {
+      const theta = i / segments * Math.PI * 2;
       const z = .028 + Math.cos(theta) * .039 * radius;
       const x = Math.sin(theta) * .029 * radius * (.9 + .1 * Math.cos(theta));
       const notch = Math.max(0, Math.cos(theta)) ** 12 * .003 * radius;
       add(x, .008 + radius * radius * .010 + z * .05, z - notch, THREE.MathUtils.clamp(z / .070, 0, 1));
     }
-    for (let i = 0; i < 8; i++) {
-      const next = (i + 1) % 8;
+    for (let i = 0; i < segments; i++) {
+      const next = (i + 1) % segments;
       indices.push(offset, offset + 1 + i, offset + 1 + next);
-      indices.push(offset + 1 + i, offset + 9 + i, offset + 1 + next, offset + 1 + next, offset + 9 + i, offset + 9 + next);
+      indices.push(offset + 1 + i, offset + 1 + segments + i, offset + 1 + next, offset + 1 + next, offset + 1 + segments + i, offset + 1 + segments + next);
     }
   }
   const geometry = new THREE.BufferGeometry();

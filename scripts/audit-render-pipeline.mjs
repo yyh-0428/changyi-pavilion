@@ -157,9 +157,9 @@ for(const mobile of [false,true]) {
   }
   scene.remove(school.root);school.dispose();
 }
-const report={revision:11,baselineRevision:10,scope:'CPU submission counts using Three.js virtual cameras, clipping frusta, layers and draw ranges; includes main, water and directional shadows. No GPU or FPS measurement.',
+const report={revision:14,baselineRevision:baselineArg?"external":null,scope:'CPU submission counts using Three.js virtual cameras, clipping frusta, layers and draw ranges; includes main, water and directional shadows. No GPU or FPS measurement.',
   geometry:model.root.userData.geometryMetrics,partition:partition.stats(),sceneMatrixTraversals:{baseline:3,optimized:1},displayComparison,unchangedSources,
   submissionPose:{modelTimeSeconds:baselineArg?8.6:null,fishTimeSeconds:0},minimumClipSeparation,submissionComparison,browserMeasured:false,glbExported:false};
-await writeFile(resolve(root,'docs/PERFORMANCE_AUDIT_V11.json'),JSON.stringify(report,null,2)+'\n');
+await writeFile(resolve(root,'docs/PERFORMANCE_AUDIT_CURRENT.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({geometry:report.geometry,partition:report.partition,displaySamples:displayComparison.length,minimumClipSeparation,views:submissionComparison.length,
-  overview:submissionComparison.filter(item=>item.theme==='sunset'&&item.view==='overview'),file:'docs/PERFORMANCE_AUDIT_V11.json'},null,2));
+  overview:submissionComparison.filter(item=>item.theme==='sunset'&&item.view==='overview'),file:'docs/PERFORMANCE_AUDIT_CURRENT.json'},null,2));

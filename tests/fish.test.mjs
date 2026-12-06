@@ -99,3 +99,36 @@ test('fish render only in refraction and nested pass state recovers after errors
     for(const [key,descriptor]of globals){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
   }
 });
+
+test('V17 deferred pose upload exposes exactly the positions sent to the fish mesh',()=>{
+  const school=createFishSchool({count:24,workerEnabled:false}),camera=new THREE.PerspectiveCamera();camera.position.set(9,5,10);
+  try{
+    school.update(0,camera,{deferRender:true});assert.equal(school.stats().poseUploads,0);
+    const surface=school.renderPose(camera);assert.equal(surface.length,24*6);assert.equal(school.stats().poseUploads,1);
+    const uploaded=[];for(const mesh of school.root.children)for(let i=0;i<mesh.count;i++)uploaded.push(Array.from(mesh.instanceMatrix.array.slice(i*16+12,i*16+15)));
+    for(let i=0;i<24;i++)assert.ok(uploaded.some(p=>p.every((v,j)=>v===surface[i*6+j])));
+    school.update(FIXED_STEP,camera,{deferRender:true});assert.equal(school.stats().poseUploads,1);
+    assert.equal(school.renderPose(camera),surface);assert.equal(school.stats().poseUploads,2);
+  }finally{school.dispose();}
+});
+
+test('V17 refraction cache gates fish pose uploads and wake updates; reduced motion keeps wake off',async()=>{
+  const load=THREE.TextureLoader.prototype.loadAsync,globals=['innerWidth','innerHeight','devicePixelRatio'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]);
+  THREE.TextureLoader.prototype.loadAsync=async()=>new THREE.Texture();globalThis.innerWidth=800;globalThis.innerHeight=600;globalThis.devicePixelRatio=1;
+  try{
+    const {QUALITY}=await import('../src/render-quality.js');let target=null;
+    const renderer={capabilities:{getMaxAnisotropy:()=>4},getRenderTarget:()=>target,setRenderTarget:v=>{target=v;},xr:{enabled:true},shadowMap:{autoUpdate:true},state:{buffers:{depth:{setMask(){}}}},render(){}};
+    for(const reducedMotion of [false,true]){
+      const lake=await createLake({renderer,mobile:false,reducedMotion,sun:new THREE.DirectionalLight()});let poses=0;
+      try{
+        lake.setQuality(QUALITY.balanced);lake.setFishSurfaceSource(()=>{poses++;return [8,-.75,0,0,.45,.6];});
+        const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();camera.position.set(9,6,12);camera.lookAt(4,-1,7);camera.updateMatrixWorld();lake.water.updateMatrixWorld();
+        const frame=t=>{lake.update(t);lake.water.onBeforeRender(renderer,scene,camera);};
+        frame(0);assert.equal(poses,1);assert.equal(lake.stats().fishWake.updates,reducedMotion?0:1);
+        frame(.01);assert.equal(poses,1);frame(.04);assert.equal(poses,reducedMotion?1:2);
+        frame(.08);assert.equal(poses,reducedMotion?1:3);assert.equal(lake.stats().fishWake.updates,reducedMotion?0:2);
+        lake.invalidate();frame(.09);assert.equal(poses,reducedMotion?2:4);assert.equal(lake.water.material.uniforms.fishWakeReady.value,reducedMotion?0:1);
+      }finally{lake.dispose();}
+    }
+  }finally{THREE.TextureLoader.prototype.loadAsync=load;for(const [k,d] of globals){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}
+});

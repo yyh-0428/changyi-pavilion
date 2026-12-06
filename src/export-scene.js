@@ -4,6 +4,7 @@ import { createWaterSnapshot } from './scene-context.js';
 import { modelMetrics } from './model-optimization.js';
 import { clothWave } from './cloth.js';
 import { lightingPreset } from './lighting.js';
+import {plantExportGeometry} from './plant-lod-v33.js';
 
 function floatAttribute(source) {
   const values = new Float32Array(source.count * source.itemSize);
@@ -14,8 +15,8 @@ function floatAttribute(source) {
 export function snapshotGeometry(source, time = 0, needsUV = true) {
   const geometry = new THREE.BufferGeometry();
   // Read via accessors: Float16 UV bit patterns are not glTF UNSIGNED_SHORT UVs.
-  for (const name of ['position', 'normal', 'uv', 'color']) {
-    if (name === 'uv' && !needsUV) continue;
+  for (const name of ['position', 'normal', 'uv', 'uv1', 'color']) {
+    if ((name === 'uv'||name === 'uv1') && !needsUV) continue;
     const attribute = source.attributes[name];
     if (attribute) geometry.setAttribute(name, name === 'color' ? attribute.clone() : floatAttribute(attribute));
   }
@@ -43,13 +44,15 @@ export function snapshotGeometry(source, time = 0, needsUV = true) {
 
 // Synchronous capture owns all mutable data before export yields to animation/UI.
 export function captureScene(root, context = {}) {
-  const { time = 0, theme = 'sunset', waterTime = time, camera, objects = [], normalMap, includeContext = true, exposure = lightingPreset(theme).exposure } = context;
+  const { time = 0, theme = 'sunset', waterTime = time, camera, objects = [], modelObjects = [], normalMap, includeContext = true, exposure = lightingPreset(theme).exposure } = context;
   root.updateMatrixWorld(true);
   const scene = new THREE.Scene(); scene.name = '长衣亭·当前场景';
   const materialCache = new Map(), geometryCache = new Map();
   function copy(object) {
     if (!object.visible && !object.userData.meadow) return null;
     const target = object.clone(false);
+    // The exported scene owns ordinary render layers; live pass masks are not content.
+    target.layers.set(0);
     if (object.userData.meadow) target.visible = true;
     if (object.isDirectionalLight || object.isSpotLight) {
       object.updateMatrixWorld(true); object.target.updateMatrixWorld(true);
@@ -59,8 +62,9 @@ export function captureScene(root, context = {}) {
     // clone() copies userData, transforms and instance buffers, but shares geometry/material.
     if (object.isMesh || object.isPoints) {
       const needsUV = Object.values(object.material).some(value => value?.isTexture && !value.isCubeTexture);
-      const key = `${object.geometry.uuid}:${needsUV}`;
-      if (!geometryCache.has(key)) geometryCache.set(key, snapshotGeometry(object.geometry, time, needsUV));
+      const sourceGeometry=plantExportGeometry(object);
+      const key = `${sourceGeometry.uuid}:${needsUV}`;
+      if (!geometryCache.has(key)) geometryCache.set(key, snapshotGeometry(sourceGeometry, time, needsUV));
       target.geometry = geometryCache.get(key);
       if (!materialCache.has(object.material)) {
         const material = object.material.clone();
@@ -77,6 +81,7 @@ export function captureScene(root, context = {}) {
     return target;
   }
   const model = copy(root); scene.add(model);
+  for(const object of modelObjects){object.updateMatrixWorld(true);const cloned=copy(object);if(cloned)scene.add(cloned);}
   if (includeContext) {
     const environment = new THREE.Group(); environment.name = '场景环境'; scene.add(environment);
     for (const object of objects) {
@@ -92,7 +97,7 @@ export function captureScene(root, context = {}) {
     scene.add(view);
   }
   scene.userData = {
-    generator: 'Changyi Pavilion 13', time, theme, units: 'metres', exposure,
+    generator: 'Changyi Pavilion 31', time, theme, units: 'metres', exposure,
     modelBounds: new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).toArray(),
     detailCounts: structuredClone(root.userData.detailCounts),
     displayNotes: 'Choose the embedded camera. Water is a static PBR approximation. Procedural sky, fog, hemisphere/IBL lighting, ACES exposure and camera view offset depend on the viewer and are recorded as metadata, not baked into materials.',

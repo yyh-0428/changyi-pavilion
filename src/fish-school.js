@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createFishGeometry } from './fish-geometry.js';
 import { createFishMaterial } from './fish-material.js';
+import { WAKE_STRIDE } from './fish-wake.js';
 import { FISH_STRIDE, FIXED_STEP, FishSimulation } from './fish-simulation.js';
 
 const clamp=THREE.MathUtils.clamp;
@@ -21,6 +22,7 @@ export function createFishSchool({mobile=false,workerEnabled=true,count=mobile?9
     root.add(mesh);return mesh;
   });
   const lod=new Uint8Array(count);lod.fill(1);
+  const surfacePose=new Float32Array(count*WAKE_STRIDE);let poseUploads=0;
   let worker=null,fallback=null,busy=false,pendingDelta=0,localTime=0,previous=null,current=null,recycle=null,disposed=false,requestStarted=0;
   let stepMs=0,maxStepMs=0,steps=0;
   function accept(data) {
@@ -68,7 +70,7 @@ export function createFishSchool({mobile=false,workerEnabled=true,count=mobile?9
     } catch {useFallback();}
   }
 
-  function update(delta,camera) {
+  function update(delta,camera,{deferRender=false}={}) {
     if(disposed)return;
     // Check wall time, not animation time: also recovers when motion is paused.
     if(worker&&busy&&performance.now()-requestStarted>2000)useFallback();
@@ -81,7 +83,12 @@ export function createFishSchool({mobile=false,workerEnabled=true,count=mobile?9
       const data=fallback.writeSnapshot(recycle);recycle=null;
       accept({time:fallback.time,buffer:data.buffer,stepMs:performance.now()-start,steps:fallback.steps});
     }
-    if(!current)return;
+    if(!deferRender)renderPose(camera);
+  }
+  // The fish layer is rendered only by the refraction camera. Defer uploads
+  // until that pass actually runs, and expose precisely the rendered pose.
+  function renderPose(camera) {
+    if(disposed||!current)return surfacePose;
     const a=previous.values,b=current.values;
     const interval=current.time-previous.time;
     // Interpolate physics snapshots; never extrapolate through a collision wall.
@@ -90,11 +97,12 @@ export function createFishSchool({mobile=false,workerEnabled=true,count=mobile?9
     for(let i=0;i<count;i++) {
       const at=i*FISH_STRIDE,x=THREE.MathUtils.lerp(a[at],b[at],alpha),y=THREE.MathUtils.lerp(a[at+1],b[at+1],alpha),z=THREE.MathUtils.lerp(a[at+2],b[at+2],alpha);
       const yaw=wrappedLerp(a[at+3],b[at+3],alpha),pitch=THREE.MathUtils.lerp(a[at+4],b[at+4],alpha),phase=wrappedLerp(a[at+5],b[at+5],alpha),speed=THREE.MathUtils.lerp(a[at+6],b[at+6],alpha),turn=THREE.MathUtils.lerp(a[at+7],b[at+7],alpha);
-      const distance=Math.hypot(camera.position.x-x,camera.position.y-y,camera.position.z-z);
+      const dx=camera.position.x-x,dy=camera.position.y-y,dz=camera.position.z-z,distance2=dx*dx+dy*dy+dz*dz;
       // Hysteresis prevents detail from flickering at a distance boundary.
-      if(lod[i]===1&&distance<10.5)lod[i]=0;else if(lod[i]===0&&distance>12.5)lod[i]=1;
+      if(lod[i]===1&&distance2<110.25)lod[i]=0;else if(lod[i]===0&&distance2>156.25)lod[i]=1;
       const mesh=levels[lod[i]],slot=mesh.count++,matrix=mesh.instanceMatrix.array,offset=slot*16;
       const scale=b[at+8],width=b[at+9],height=b[at+10],cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+      const wakeAt=i*WAKE_STRIDE;surfacePose[wakeAt]=x;surfacePose[wakeAt+1]=y;surfacePose[wakeAt+2]=z;surfacePose[wakeAt+3]=yaw;surfacePose[wakeAt+4]=speed;surfacePose[wakeAt+5]=scale;
       const bank=clamp(-turn*.075,-.085,.085),cb=Math.cos(bank),sb=Math.sin(bank);
       // +X is forward. The basis remains orthonormal before individual shape scaling.
       const ux=-cy*sp,uy=cp,uz=-sy*sp,sx=-sy,sz=cy;
@@ -112,12 +120,12 @@ export function createFishSchool({mobile=false,workerEnabled=true,count=mobile?9
       }
       mesh.visible=mesh.count>0;
     }
-    uniforms.uFishTime.value=localTime;
+    uniforms.uFishTime.value=localTime;poseUploads++;return surfacePose;
   }
   return {
-    root,update,
+    root,update,renderPose,
     setTheme(night){uniforms.uFishNight.value=night?1:0;},
-    stats:()=>({count,ready:Boolean(current),worker:Boolean(worker),fixedHz:60,near:levels[0].count,far:levels[1].count,drawCalls:levels.filter(mesh=>mesh.count>0).length*2,triangles:levels.reduce((n,mesh)=>n+mesh.count*mesh.geometry.userData.triangles,0),stepMs,maxStepMs,steps,snapshotLag:current?Math.max(0,localTime-current.time):0,renderPass:'refraction-only'}),
+    stats:()=>({count,ready:Boolean(current),worker:Boolean(worker),fixedHz:60,near:levels[0].count,far:levels[1].count,drawCalls:levels.filter(mesh=>mesh.count>0).length*2,triangles:levels.reduce((n,mesh)=>n+mesh.count*mesh.geometry.userData.triangles,0),stepMs,maxStepMs,steps,poseUploads,snapshotLag:current?Math.max(0,localTime-current.time):0,renderPass:'refraction-only'}),
     dispose(){disposed=true;worker?.terminate();levels.forEach(mesh=>mesh.geometry.dispose());material.dispose();finMaterial.dispose();root.removeFromParent();},
   };
 }

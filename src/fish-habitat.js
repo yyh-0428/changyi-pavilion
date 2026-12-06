@@ -1,6 +1,6 @@
 // Conservative signed clearances, in metres, to the existing island/shore.
 // Expanded ellipses include the irregular banks and their perimeter boulders.
-export const WATER_LEVEL = -.15;
+export { WATER_LEVEL } from './water-optics.js';
 export const FISH_CENTRES = Object.freeze([[-6.9,5.8],[5.7,7.2],[-8.8,-1.8],[8.8,.1],[-3,-8.5],[3.5,-8.4]]);
 
 export function bottomHeight(x,z) {

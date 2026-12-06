@@ -13,3 +13,15 @@ changyi-pavilion-model.glb
 .pavilion-local.json
 .pavilion-local.json.*.tmp
 *.glb.*.tmp
+
+# Local environment / scratch / generated results
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.DS_Store
+coverage/
+.cache/
+artifacts/
+*.zip
