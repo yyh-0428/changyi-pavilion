@@ -3,19 +3,27 @@
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
 import {createReadStream} from 'node:fs';
-import {stat,realpath} from 'node:fs/promises';
+import {stat,realpath,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,extname,sep} from 'node:path';
+import {normalizeBase,baseFromEntry,DEFAULT_BASE} from './pages-path.mjs';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.wasm':'application/wasm','.woff2':'font/woff2'};
 const args=process.argv.slice(2),directory=args.find(a=>!a.startsWith('--'))??fileURLToPath(new URL('../dist/',import.meta.url));
 const root=await realpath(directory);await stat(resolve(root,'index.html'));
-const port=Number(process.env.PORT||4173),base='/changyi-pavilion/';
+const html=await readFile(resolve(root,'index.html'),'utf8');
+const entry=html.match(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/)?.[1];
+if(!entry)throw Error('Missing module entry');
+const compiledBase=baseFromEntry(entry);
+const requestedBase=args.find(a=>a.startsWith('--base='))?.slice(7);
+const base=normalizeBase(requestedBase??(compiledBase==='./'?DEFAULT_BASE:compiledBase));
+if(base==='./'||(compiledBase!=='./'&&base!==compiledBase))throw Error('Preview path must match compiled base');
+const port=Number(process.env.PORT||4173);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid PORT');
 const server=createServer(async(req,res)=>{
  try{
   if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);res.end();return;}
   const url=new URL(req.url,'http://localhost'),path=decodeURIComponent(url.pathname);
-  if(path==='/'||path===base.slice(0,-1)){res.writeHead(302,{Location:base});res.end();return;}
+  if(base!=='/'&&(path==='/'||path===base.slice(0,-1))){res.writeHead(302,{Location:base});res.end();return;}
   if(!path.startsWith(base)||path.includes('\\')||path.includes('\0')){res.writeHead(404);res.end();return;}
   const rel=path.slice(base.length)||'index.html';if(rel.split('/').some(s=>s==='..'||s.startsWith('.'))){res.writeHead(404);res.end();return;}
   const file=await realpath(resolve(root,rel));if(!file.startsWith(root+sep)){res.writeHead(404);res.end();return;}

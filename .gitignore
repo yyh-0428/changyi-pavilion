@@ -25,3 +25,7 @@ coverage/
 .cache/
 artifacts/
 *.zip
+
+# Transactional Pages updates (never commit staging folders)
+.pages-stage-*/
+.pages-backup-*/

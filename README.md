@@ -4,7 +4,7 @@
 
 一座为张依婷而筑的原创数字园林。六角重檐亭、依汀画舫、桃花、锦鲤、远山和山岚共同构成可以自由观赏的三维世界。保留原有八句诗、日夜光景、十个机位、画质选择及图片/模型导出功能。
 
-**发布版本：V41（1.0.0）**
+**发布版本：V42 · GitHub Pages 合并发布版（运行时保留 V41 / 1.0.0）**
 
 ![最终山岚渲染对照](previews/valley-flow-v41.jpg)
 
@@ -32,9 +32,12 @@ npm test
 npm run build
 npm run verify:build
 npm run preview
+
+# GitHub Pages 正式构建及资源检查
+npm run build:pages -- --base=/changyi-pavilion/
 ```
 
-`dist/` 是 Vite 构建产物，不提交到 Git。独立离线预览包是另行交付的静态适配版，并非此处重新运行 Vite 的构建结果。
+`dist/` 是临时 Vite 构建产物，不提交到 Git。`docs/` 是随仓库提交的可直接发布网页，基于已实际绘制过的 V41 静态适配产物，仅重定位资源 URL；不是本轮重新运行 Vite 的构建结果。无需安装项目依赖即可运行 `npm run preview:pages` 本地预览（需要 Node.js）。
 
 ## 特色与实现
 
@@ -46,20 +49,26 @@ npm run preview
 
 ## GitHub Pages 部署
 
-工作流 `.github/workflows/deploy.yml` 会安装锁定依赖、运行测试、构建并校验文件，然后发布 `dist/`。在仓库 Settings → Pages 中将 Source 设为 **GitHub Actions**。工作流读取实际 Pages 子路径，支持仓库改名；本地默认路径不变。
+**推荐：只用一个仓库，直接从 `docs/` 发布。** 将整个工程目录内的文件提交到仓库默认分支；在 Settings → Pages 中选择 **Deploy from a branch → 默认分支（通常为 main）→ /docs → Save**。不需要另建 `gh-pages` 分支，不需要等待 npm 构建。请提交隐藏文件 `docs/.nojekyll`。
 
-原项目元数据中的目标地址为 `https://yyh-0428.github.io/changyi-pavilion/`；这只是原有配置，并不代表 V41 已上线。部署步骤及检查见 [GitHub 发布指南](docs/DEPLOYMENT.md)。
+以后修改源码时，执行 `npm ci`、`npm test`、`npm run update:pages`，检查并提交更新后的 `docs/` 与源码。此命令先以相对路径构建和校验，再替换静态目录；不会覆盖独立技术文档。
+
+也可选用原有 GitHub Actions 自动构建部署：将仓库 Actions 变量 `PAVILION_PAGES_MODE` 设置为 `actions`，并将 Settings → Pages 的 Source 改为 **GitHub Actions**。默认未设置该变量时，工作流仅检查代码，不执行 Pages 部署，避免与分支发布冲突。
+
+原项目元数据中的目标地址为 `https://yyh-0428.github.io/changyi-pavilion/`；这只是原有配置，并不代表 V42 已上线。如果改变仓库或域名，请同步更新分享网址。详见 [统一发布指南](documentation/DEPLOYMENT.md)。
 
 ## 开发与验收
 
-- [工程结构](docs/PROJECT_MAP.md)
-- [V41 技术与验收记录](docs/V41_RELEASE.md)
+- [工程结构](documentation/PROJECT_MAP.md)
+- [本次合并发布验收](documentation/UNIFIED_RELEASE.md)
+- [V42 发布验收记录](documentation/V42_PAGES_RELEASE.md)
+- [V41 技术与验收记录](documentation/V41_RELEASE.md)
 - [版本简史](CHANGELOG.md)
 - [当前四张代表图](previews/README.md)
 
 运行 `npm run export:model` 或 `npm run export:model -- --compatible` 可按需导出静态 GLB，`npm run verify:export` 校验；GLB 不纳入版本控制。实时水面、鱼群和山岚在 GLB 中不是完整动态复刻。
 
-**验收边界**：已进行可运行测试、独立 GLSL 及静态适配版真实 Chromium WebGL 检查。当前执行环境不能下载 npm 包，尚不能声称新 Vite 生产构建、全部依赖型回归、真实设备帧率及 GLB 重导入已通过。GitHub Actions 必须成功后才可称为正式部署完成。
+**验收边界**：V42 的 145 项测试已通过；12 个依赖型测试文件仍因 Three.js 未安装而无法加载。新增部署专项 6 项通过；合并前静态包在三种挂载路径各校验 38 个 HTTP 文件；合并版另见发布指南与验收记录。V41 曾完成真实 Chromium WebGL 绘制，V42 本轮浏览器导航被环境策略阻断，未重跑整景。尚未重新生成 Vite 生产构建或部署 GitHub，需在实际仓库验收。
 
 ## License
 

@@ -1,10 +1,8 @@
-name: Test, build and deploy to GitHub Pages
+name: Test, build and optionally deploy to GitHub Pages
 
 on:
   pull_request:
-    branches: [main]
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,42 +15,46 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       pages: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run verify:pages
       - run: npm test
+      - name: Check root and project-path builds
+        if: vars.PAVILION_PAGES_MODE != 'actions' || github.event_name == 'pull_request' || github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          npm run build:pages -- --base=/
+          npm run build:pages -- --base=/pages-path-test/
       - name: Configure Pages
         id: pages
-        if: github.event_name != 'pull_request'
+        if: vars.PAVILION_PAGES_MODE == 'actions' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         uses: actions/configure-pages@v5
-      - name: Build
+      - name: Build the actual Pages artifact
+        if: vars.PAVILION_PAGES_MODE == 'actions' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          IS_PR: ${{ github.event_name == 'pull_request' }}
-        run: |
-          if [ "$IS_PR" = true ]; then
-            npm run build
-          else
-            npm run build -- --base "${PAGES_BASE_PATH%/}/"
-          fi
-      - run: npm run verify:build
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: npm run build:pages
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
+        if: vars.PAVILION_PAGES_MODE == 'actions' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: vars.PAVILION_PAGES_MODE == 'actions' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: write

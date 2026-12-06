@@ -12,7 +12,7 @@ built-in image_gen tool on 2026-09-10 (1254 x 1254 RGB PNG):
   timber-albedo-v6.png
   peach-bark-albedo-v6.png
   blue-clay-albedo-v6.png
-Exact prompts: docs/MATERIAL_PROMPTS_V6.txt.
+Exact prompts: documentation/MATERIAL_PROMPTS_V6.txt (source repository).
 These are generated material references, not measured scans. The application
 creates 512 x 512 palette-calibrated repeatable diffuse maps, high-pass
 microrelief normals and independent roughness data from these sources.
