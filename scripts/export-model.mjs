@@ -1,6 +1,5 @@
+import {capillaryField} from '../src/ripple-field.js';
 import { writeVerifiedGlb } from './write-glb.mjs';
-import * as THREE from 'three';
-import { loadImage } from '@napi-rs/canvas';
 import { buildPavilion } from '../src/model.js';
 import { installCanvas, loadPlaqueMap, loadMaterialImages } from './node-canvas.mjs';
 import { captureScene, exportScene } from '../src/export-scene.js';
@@ -10,8 +9,7 @@ import { createBedGrid } from '../src/pond-bed.js';
 installCanvas();
 const pondGrid=createBedGrid();
 const model = buildPavilion({ plaqueMap: await loadPlaqueMap(), surfaceImages: await loadMaterialImages(),pondGrid });
-const normalMap = new THREE.Texture(await loadImage(new URL('../public/textures/water-normal-1.jpg', import.meta.url)));
-normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+const normalMap=capillaryField();
 const time = 2.3;
 model.update(time);
 const profile = process.argv.includes('--compatible') ? 'compatible' : 'compact';

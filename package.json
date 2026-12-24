@@ -17,7 +17,8 @@
     "build:pages": "node scripts/build-pages.mjs",
     "preview:pages": "node scripts/serve-dist.mjs docs",
     "verify:pages": "node scripts/verify-build.mjs docs --base=./ --nojekyll",
-    "update:pages": "node scripts/update-pages.mjs"
+    "update:pages": "node scripts/update-pages.mjs",
+    "build:gift": "node scripts/build-gift.mjs"
   },
   "dependencies": {
     "lucide": "^0.468.0",
@@ -26,7 +27,8 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.100",
-    "gltf-validator": "2.0.0-dev.3.10"
+    "gltf-validator": "2.0.0-dev.3.10",
+    "esbuild": "0.28.2"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

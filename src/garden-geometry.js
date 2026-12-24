@@ -56,27 +56,38 @@ export function hollowSpoutGeometry() {
 
 // Three arching standards and three falling sepals form each iris, with a
 // folded throat and a lightly rippled margin instead of flattened spheres.
-export function irisPetalGeometry(upright = false) {
-  const positions=[],colors=[],uvs=[],indices=[],rows=9,columns=4;
-  for(let row=0;row<=rows;row++) {
-    const t=row/rows, envelope=Math.sin(Math.PI*t);
-    const halfWidth=.004+(upright?.043:.066)*Math.pow(envelope,.72);
-    for(let column=0;column<=columns;column++) {
-      const u=column/columns*2-1;
-      const edge=Math.abs(u), ripple=Math.sin(t*Math.PI*5)*edge**3*envelope*.008;
-      const y=upright ? .176*t-.039*t*t+.022*(1-u*u)*envelope : .034*Math.sin(Math.PI*t)-.055*t*t+.018*u*u*envelope;
-      positions.push(u*halfWidth,y+ripple,(upright?.105:.187)*t);
-      const vein=1-.07*Math.cos(u*Math.PI*4+t*3)*envelope, throat=.84+.16*Math.min(1,t*3);
-      colors.push(vein*throat,vein*throat,Math.min(1,vein*throat+.025));uvs.push((u+1)/2,t);
-      if(row<rows && column<columns) {
-        const a=row*(columns+1)+column,b=a+1,c=a+columns+1,d=c+1;
-        indices.push(a,c,b,b,c,d);
+// The three outer falls open out and then droop, the three inner
+// standards cup inward. The yellow signal follows the fluted midrib.
+export function irisPetalGeometry(upright=false,phase=0) {
+  const positions=[],colors=[],uvs=[],indices=[],rows=13,columns=8;
+  for(let row=0;row<=rows;row++){
+    const t=row/rows,env=Math.sin(Math.PI*t),fan=Math.sqrt(Math.max(0,1-(2*t-1)**2));
+    const width=.0029+(upright?.040:.063)*fan*(.48+.67*t);
+    for(let c=0;c<=columns;c++){
+      const s=c/columns*2-1,u=Math.sign(s)*Math.abs(s)**1.37,edge=Math.abs(u);
+      const rib=(1-u*u)*env,ruffle=env*edge**3*Math.sin(19*t+phase+2*u);
+      const x=u*width+.0037*Math.sin(phase+4*t)*env;
+      const y=upright?.145*t+.009*rib-.008*u*u*t*t:
+        .053*Math.sin(Math.PI*t)-.078*t*t+.013*u*u*env+.003*Math.exp(-44*u*u)*env;
+      const z=upright?.091*Math.sin(2.28*t)-.024*rib:
+        .188*t-.05*t**4-.007*u*u*t;
+      positions.push(x+.004*ruffle,y+.007*ruffle,z+.006*ruffle);
+      const c0=new THREE.Color(upright?'#bba6dc':'#7b57a3');
+      const veins=(.5+.5*Math.cos(19*u+3*t+phase))**3*(1-t);
+      c0.lerp(new THREE.Color('#f3e6fa'),(.09+.41*edge**3+.29*(1-t)**2));
+      c0.multiplyScalar(.81+.19*t-.23*veins);
+      if(!upright)c0.lerp(new THREE.Color('#ffcf55'),Math.exp(-52*u*u)*Math.exp(-((t-.31)**4)/.0019));
+      colors.push(c0.r,c0.g,c0.b);uvs.push((u+1)/2,t);
+      if(row<rows&&c<columns){
+        const a=row*(columns+1)+c,b=a+1,d=a+columns+1;
+        indices.push(a,d,b,b,d,d+1);
       }
     }
   }
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+  const g=new THREE.BufferGeometry();
+  for(const [key,array,size] of [['color',colors,3],['position',positions,3],['uv',uvs,2]])
+    g.setAttribute(key,new THREE.Float32BufferAttribute(array,size));
+  g.setIndex(indices);g.computeVertexNormals();return g;
 }
 
 export function createGardenLeafSurface() {

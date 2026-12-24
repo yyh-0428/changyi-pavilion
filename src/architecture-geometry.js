@@ -1,3 +1,4 @@
+import {turnedSurface} from './tea-surfaces.js';
 import * as THREE from 'three';
 import { chamferedBoxData } from './solid-box-v20.js';
 
@@ -159,26 +160,57 @@ export function pavingStoneGeometry(points) {
   return geometry;
 }
 
+export const PAVING_TOP=.683;
+// Turned plinth in a single closed section. The petal ribs emerge from the
+// shoulder, fade before the bearing and meet the same vertices as the fillet.
 export function columnBaseGeometry() {
-  const geometry = new THREE.LatheGeometry([
-    [0, 0], [.267, 0], [.28, .018], [.28, .085], [.257, .112],
-    [.222, .135], [.205, .17], [.205, .255], [.19, .285], [0, .285],
-  ].map(p => new THREE.Vector2(...p)), 24);
-  const { position, normal, uv } = geometry.attributes;
-  for (let i = 0; i < position.count; i++) {
-    if (Math.abs(normal.getY(i)) > .8) uv.setXY(i, position.getX(i) * 1.3, position.getZ(i) * 1.3);
-    else uv.setXY(i, uv.getX(i) * 2, position.getY(i) * 1.3);
+  const profile=[[0,0],[.258,0],[.272,.005],[.28,.015],[.282,.027],
+    [.28,.035],[.274,.039],[.273,.045],[.278,.051],[.28,.062],
+    [.279,.081],[.269,.098],[.252,.110],[.233,.121],[.216,.138],
+    [.207,.154],[.204,.169],[.203,.186],[.205,.200],[.21,.209],
+    [.213,.215],[.213,.222],[.207,.228],[.204,.230],[.204,.235],
+    [.214,.239],[.217,.245],[.217,.257],[.213,.264],[.202,.272],
+    [.198,.279],[.194,.285],[.188,.287],[0,.287]];
+  const g=turnedSurface(profile,48),{position:p,uv}=g.attributes,n=profile.length;
+  for(let i=0;i<p.count;i++){
+    const t=uv.getX(i),y=p.getY(i),x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z);
+    const a=t*Math.PI*2,foot=i%n;
+    const band=[0,.14,.52,.86,1,.72,.4,.12,0][foot-9]??0;
+    const wear=(.00063*Math.sin(7*a+y*35)+.00048*Math.cos(17*a-y*20))*(foot<2||foot>=31?0:1);
+    const scale=1+(wear+band*(.0048+.0048*Math.cos(12*a)))/Math.max(.1,r);
+    p.setXYZ(i,x*scale,y,z*scale);
+    if(foot<2||foot>=32)uv.setXY(i,x*1.3,z*1.3);
+    else uv.setXY(i,t*2,y*1.3);
   }
-  return geometry;
+  g.computeVertexNormals();
+  const normal=g.attributes.normal;
+  for(let k=0;k<n;k++){
+    const j=n*48+k;
+    const sum=new THREE.Vector3().fromBufferAttribute(normal,k).add(new THREE.Vector3().fromBufferAttribute(normal,j));
+    if(k===0||k===n-1){
+      for(let ix=k;ix<p.count;ix+=n)normal.setXYZ(ix,0,k===0?-1:1,0);
+    }else{
+      sum.normalize();normal.setXYZ(k,sum.x,sum.y,sum.z);normal.setXYZ(j,sum.x,sum.y,sum.z);
+    }
+  }
+  return g;
 }
 
 export function timberColumnGeometry() {
-  const geometry = new THREE.LatheGeometry([
-    [0, 0], [.174, 0], [.177, .3], [.171, 1.2], [.157, 2.35], [.14, 3.35], [0, 3.35],
-  ].map(p => new THREE.Vector2(...p)), 24);
+  const geometry=turnedSurface([
+    [0,0],[.169,0],[.174,.021],[.176,.186],[.177,.30],[.176,.62],
+    [.171,1.2],[.157,2.35],[.142,3.19],[.14,3.35],[0,3.35]
+  ],40);
   const { position, uv } = geometry.attributes;
-  for (let i = 0; i < position.count; i++) uv.setXY(i, uv.getX(i) * 5, position.getY(i) / 2);
+  for (let i = 0; i < position.count; i++) uv.setXY(i, uv.getX(i) * 3, position.getY(i) / 2.45);
   return geometry;
+}
+
+export function collarGeometry(radius,h){
+  const a=radius,b=h/2;
+  return turnedSurface([[a-.012,-b],[a-.003,-b],[a,-b+.002],[a,-b+.005],
+    [a-.002,-b+.008],[a-.001,-b+.011],[a-.001,b-.011],[a-.002,b-.008],
+    [a,b-.005],[a,b-.002],[a-.003,b],[a-.012,b],[a-.012,-b]],40);
 }
 
 export function bracketArmGeometry(length) {

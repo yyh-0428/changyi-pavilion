@@ -1,3 +1,4 @@
+import {avoidLotus} from './lotus-layout.js';
 // Conservative signed clearances, in metres, to the existing island/shore.
 // Expanded ellipses include the irregular banks and their perimeter boulders.
 export { WATER_LEVEL } from './water-optics.js';
@@ -26,5 +27,5 @@ export function sampleHabitat(x,z,out) {
       if(k<1e-8){nx=1;nz=0;}
     }
   }
-  out[0]=best;out[1]=nx;out[2]=nz;out[3]=bottomHeight(x,z);return out;
+  out[0]=best;out[1]=nx;out[2]=nz;out[3]=bottomHeight(x,z);avoidLotus(x,z,out);return out;
 }

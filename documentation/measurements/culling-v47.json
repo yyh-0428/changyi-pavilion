@@ -1,0 +1,248 @@
+{
+  "manual": {
+    "bank": {
+      "mae": 0.0,
+      "pixelsOver24": 0,
+      "maxAbs": 0,
+      "frameTrianglesBefore": 5900663,
+      "frameTrianglesAfter": 5583199,
+      "skipped": 317464,
+      "callsBefore": 416,
+      "callsAfter": 416
+    },
+    "bird": {
+      "mae": 0.001906,
+      "pixelsOver24": 0,
+      "maxAbs": 15,
+      "frameTrianglesBefore": 3953221,
+      "frameTrianglesAfter": 3882233,
+      "skipped": 70988,
+      "callsBefore": 358,
+      "callsAfter": 358
+    },
+    "gate": {
+      "mae": 0.001899,
+      "pixelsOver24": 0,
+      "maxAbs": 16,
+      "frameTrianglesBefore": 5183896,
+      "frameTrianglesAfter": 4864086,
+      "skipped": 319810,
+      "callsBefore": 446,
+      "callsAfter": 446
+    },
+    "island": {
+      "mae": 0.0,
+      "pixelsOver24": 0,
+      "maxAbs": 0,
+      "frameTrianglesBefore": 5864964,
+      "frameTrianglesAfter": 5574834,
+      "skipped": 290130,
+      "callsBefore": 436,
+      "callsAfter": 436
+    },
+    "lamp": {
+      "mae": 0.00192,
+      "pixelsOver24": 0,
+      "maxAbs": 9,
+      "frameTrianglesBefore": 8926213,
+      "frameTrianglesAfter": 8633881,
+      "skipped": 292332,
+      "callsBefore": 425,
+      "callsAfter": 425
+    },
+    "landing": {
+      "mae": 0.00015,
+      "pixelsOver24": 0,
+      "maxAbs": 8,
+      "frameTrianglesBefore": 3031295,
+      "frameTrianglesAfter": 2629090,
+      "skipped": 402205,
+      "callsBefore": 212,
+      "callsAfter": 212
+    },
+    "pier": {
+      "mae": 0.00192,
+      "pixelsOver24": 0,
+      "maxAbs": 9,
+      "frameTrianglesBefore": 6459423,
+      "frameTrianglesAfter": 6101837,
+      "skipped": 357586,
+      "callsBefore": 300,
+      "callsAfter": 300
+    },
+    "screen": {
+      "mae": 0.002779,
+      "pixelsOver24": 0,
+      "maxAbs": 21,
+      "frameTrianglesBefore": 6394217,
+      "frameTrianglesAfter": 6069075,
+      "skipped": 325142,
+      "callsBefore": 501,
+      "callsAfter": 501
+    },
+    "step": {
+      "mae": 0.000163,
+      "pixelsOver24": 0,
+      "maxAbs": 4,
+      "frameTrianglesBefore": 7094826,
+      "frameTrianglesAfter": 6712184,
+      "skipped": 382642,
+      "callsBefore": 395,
+      "callsAfter": 395
+    },
+    "tea": {
+      "mae": 0.001137,
+      "pixelsOver24": 0,
+      "maxAbs": 16,
+      "frameTrianglesBefore": 8309263,
+      "frameTrianglesAfter": 7748247,
+      "skipped": 561016,
+      "callsBefore": 321,
+      "callsAfter": 321
+    },
+    "walk": {
+      "mae": 0.00067,
+      "pixelsOver24": 0,
+      "maxAbs": 8,
+      "frameTrianglesBefore": 5643906,
+      "frameTrianglesAfter": 5382171,
+      "skipped": 261735,
+      "callsBefore": 417,
+      "callsAfter": 417
+    },
+    "willow": {
+      "mae": 0.001918,
+      "pixelsOver24": 0,
+      "maxAbs": 6,
+      "frameTrianglesBefore": 6361818,
+      "frameTrianglesAfter": 6023588,
+      "skipped": 338230,
+      "callsBefore": 419,
+      "callsAfter": 419
+    }
+  },
+  "menu": {
+    "architecture": {
+      "mae": 0.001075,
+      "pixelsOver24": 0,
+      "maxAbs": 8,
+      "frameTrianglesBefore": 6310120,
+      "frameTrianglesAfter": 5916047,
+      "skipped": 394073,
+      "callsBefore": 433,
+      "callsAfter": 433
+    },
+    "blossom": {
+      "mae": 0.001676,
+      "pixelsOver24": 0,
+      "maxAbs": 7,
+      "frameTrianglesBefore": 7599092,
+      "frameTrianglesAfter": 7221882,
+      "skipped": 377210,
+      "callsBefore": 428,
+      "callsAfter": 428
+    },
+    "boat": {
+      "mae": 0.001438,
+      "pixelsOver24": 0,
+      "maxAbs": 6,
+      "frameTrianglesBefore": 2896509,
+      "frameTrianglesAfter": 2766910,
+      "skipped": 129599,
+      "callsBefore": 251,
+      "callsAfter": 251
+    },
+    "fish": {
+      "mae": 0.0,
+      "pixelsOver24": 0,
+      "maxAbs": 0,
+      "frameTrianglesBefore": 4570568,
+      "frameTrianglesAfter": 4307924,
+      "skipped": 262644,
+      "callsBefore": 315,
+      "callsAfter": 315
+    },
+    "garden": {
+      "mae": 0.002092,
+      "pixelsOver24": 0,
+      "maxAbs": 19,
+      "frameTrianglesBefore": 6753474,
+      "frameTrianglesAfter": 6428946,
+      "skipped": 324528,
+      "callsBefore": 578,
+      "callsAfter": 578
+    },
+    "garden.n": {
+      "mae": 0.000697,
+      "pixelsOver24": 0,
+      "maxAbs": 8,
+      "frameTrianglesBefore": 6717670,
+      "frameTrianglesAfter": 6393142,
+      "skipped": 324528,
+      "callsBefore": 580,
+      "callsAfter": 580
+    },
+    "inside": {
+      "mae": 0.000566,
+      "pixelsOver24": 0,
+      "maxAbs": 8,
+      "frameTrianglesBefore": 7515929,
+      "frameTrianglesAfter": 7028674,
+      "skipped": 487255,
+      "callsBefore": 424,
+      "callsAfter": 424
+    },
+    "moonGate": {
+      "mae": 0.002038,
+      "pixelsOver24": 0,
+      "maxAbs": 10,
+      "frameTrianglesBefore": 6946866,
+      "frameTrianglesAfter": 6749086,
+      "skipped": 197780,
+      "callsBefore": 595,
+      "callsAfter": 595
+    },
+    "overview": {
+      "mae": 0.001508,
+      "pixelsOver24": 0,
+      "maxAbs": 7,
+      "frameTrianglesBefore": 5902667,
+      "frameTrianglesAfter": 5636929,
+      "skipped": 265738,
+      "callsBefore": 543,
+      "callsAfter": 543
+    },
+    "starlight.n": {
+      "mae": 0.000781,
+      "pixelsOver24": 0,
+      "maxAbs": 4,
+      "frameTrianglesBefore": 5636874,
+      "frameTrianglesAfter": 5354294,
+      "skipped": 282580,
+      "callsBefore": 487,
+      "callsAfter": 487
+    },
+    "tea": {
+      "mae": 0.0,
+      "pixelsOver24": 0,
+      "maxAbs": 0,
+      "frameTrianglesBefore": 7313421,
+      "frameTrianglesAfter": 6959838,
+      "skipped": 353583,
+      "callsBefore": 288,
+      "callsAfter": 288
+    }
+  },
+  "method": "V47 before and after static draw-range clipping, 1440 x 900, identical cameras and lighting, balanced. Absolute difference of decoded 8-bit WebGL canvas JPEG captures. Threshold counts pixels with any RGB channel differing by >24.",
+  "phone": {
+    "name": "fish",
+    "width": 390,
+    "height": 844,
+    "DPR": 2,
+    "quality": "low",
+    "image": "PNG",
+    "frameTrianglesBefore": 1253509,
+    "frameTrianglesAfter": 1178251,
+    "changedPixels": 0
+  }
+}

@@ -21,7 +21,7 @@ export class FishSimulation {
       this.width[i]=.88+this.random()*.22;this.height[i]=.91+this.random()*.17;
       // Encloses the complete animated silhouette, including fin and tail sweep.
       this.radius[i]=this.size[i]*.68+.025;
-      this.cruise[i]=.25+this.random()*.22;this.phase[i]=this.random()*TAU;
+      this.cruise[i]=.25+this.random()*.22;this.phase[i]=(this.random()*TAU+i*2.399963+.845)%TAU;
       let placed=false;
       for(let attempt=0;attempt<5000;attempt++) {
         const centre=FISH_CENTRES[i%FISH_CENTRES.length],a=this.random()*TAU,r=Math.sqrt(this.random())*(attempt<300?3.3:9);
@@ -123,7 +123,7 @@ export class FishSimulation {
       this.x[i]+=this.vx[i]*dt;this.y[i]+=this.vy[i]*dt;this.z[i]+=this.vz[i]*dt;
       const pace=Math.hypot(this.vx[i],this.vz[i]);
       this.pitch[i]+=(Math.atan2(this.vy[i],Math.max(.08,pace))-this.pitch[i])*PITCH_BLEND;
-      this.phase[i]=(this.phase[i]+TAU*(.62+pace/(this.size[i]*1.24)*1.7)*dt)%TAU;
+      this.phase[i]=(this.phase[i]+TAU*(.37+pace/(this.size[i]*1.24)*1.43)*(.845+.148*Math.sin(this.time*1.84+i)+.135*Math.abs(this.turn[i]))*dt)%TAU;
     }
     // Non-penetration constraints are the safety net, not the locomotion driver.
     // The bounding spheres contain every pose, so tails/fins cannot interpenetrate.

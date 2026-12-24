@@ -1,8 +1,8 @@
 // Shared placement definitions: the flower beds, roots and grass exclusions
 // use the same locations and actual top elevations from model.js.
 export const POT_SITES=Object.freeze([
-  Object.freeze({id:'evergreen',x:-3.52,z:.10,y:-.085,scale:1.18}),
-  Object.freeze({id:'bamboo',x:3.52,z:-.18,y:-.085,scale:1.18}),
+  Object.freeze({id:'evergreen',x:-3.24,z:.46,y:-.085,scale:1.18}),
+  Object.freeze({id:'bamboo',x:3.43,z:1.66,y:-.085,scale:1.18}),
 ]);
 export const IRIS_SITES=Object.freeze([
   Object.freeze({x:-2.22,z:12.70,y:-.079,island:false}),

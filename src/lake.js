@@ -1,10 +1,13 @@
+import {koiShade} from './koi-shadow.js';
+import {lakeVisibility} from './lake-visibility.js';
+import {limitWaterTarget} from './water-work.js';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { Refractor } from 'three/addons/objects/Refractor.js';
 import { createBedGrid, planBedStones, createStonePatches, createBedOcclusion } from './pond-bed.js';
 import { extendBedGrid } from './bed-continuation-v32.js';
 import { RENDER_LAYERS } from './render-pipeline.js';
-import { optionalAsset } from './material-assets.js';
+import {capillaryField} from './ripple-field.js';
 import { createSurface } from './surface-materials.js';
 import { LAKE_OPTICS, WATER_LEVEL, pondGridCoordinate } from './water-optics.js';
 import { createWakeField, WAKE_SLOPE } from './fish-wake.js';
@@ -29,7 +32,13 @@ const vertexShader = /* glsl */`
     worldPosition.y += wave;
     // Both projective matrices are already world-space. Remove the per-vertex
     // inverse of the object's fixed transform, including on large water grids.
-    reflectionCoord = reflectionMatrix * worldPosition;
+    // Transport the *view ray* to the resting plane, not a displaced
+    // vertex to the mirror camera. At grazing angles projecting the crest
+    // through the mirror used to put UVs outside its texture and smear edges.
+    vec3 toSurface=worldPosition.xyz-cameraPosition;
+    float ratio=(modelMatrix[3].y-cameraPosition.y)/min(-.00001,toSurface.y);
+    vec4 datum=vec4(cameraPosition+ratio*toSurface,1.);
+    reflectionCoord = (reflectionMatrix*datum)/max(ratio,.00001);
     refractionCoord = refractionMatrix * worldPosition;
     vec2 slope = cos(a) * vec2(0.83, 0.37) * 0.014 + cos(b) * vec2(-0.49, 1.17) * 0.008;
     largeNormal = normalize(vec3(-slope.x, 1.0, -slope.y));
@@ -48,7 +57,8 @@ const fragmentShader = /* glsl */`
   uniform sampler2D refractionMap;
   uniform sampler2D depthMap;
   uniform sampler2D normalMap0;
-  uniform sampler2D normalMap1;
+  uniform float inspect;
+  uniform sampler2D fishShade;
   uniform sampler2D fishWakeMap;
   uniform float fishWakeHalf;
   uniform float fishWakeSlope;
@@ -148,26 +158,52 @@ const fragmentShader = /* glsl */`
     float footprint = max(length(px), length(pz));
     float detailFade = 1.0 - smoothstep(0.10, 0.55, footprint);
     float mediumFade = 1.0 - smoothstep(0.45, 2.5, footprint);
-    vec3 n0 = texture2D(normalMap0, p * 0.19 + vec2(time * 0.008, time * 0.003)).xyz * 2.0 - 1.0;
-    vec2 slopes = slopeFromMap(n0) * 0.105;
-    // Skip a texture fetch only when its original contribution is exactly zero.
-    if(mediumFade>0.0){
-      mat2 rotation=mat2(0.8,-0.6,0.6,0.8);
-      vec3 n1=textureGrad(normalMap1,rotation*p*.53+vec2(-time*.006,time*.004),rotation*px*.53,rotation*pz*.53).xyz*2.0-1.0;
-      slopes+=mat2(.8,.6,-.6,.8)*slopeFromMap(n1)*.075*mediumFade;
-    }
-    if(detailFade>0.0){
-      vec3 micro=textureGrad(normalMap0,p*1.91+vec2(time*.013,-time*.008),px*1.91,pz*1.91).xyz*2.0-1.0;
-      slopes+=slopeFromMap(micro)*.025*detailFade;
+    vec2 wind=vec2(.802,.597);
+    vec2 crossWind=vec2(-wind.y,wind.x);
+    float gust=.61+.19*sin(dot(p,wind)*.79-time*.63)+.16*cos(dot(p,crossWind)*1.65+time*.36);
+    vec2 drift=wind*time;
+    // Shallow coves and lee sides are calmer. A short wave band rides on
+    // longer ripples with the deep-water dispersion relation, omega² = g*k.
+    float coast=length(p/vec2(1.,.89))-6.22;
+    float openWater=smoothstep(.28,3.3,coast);
+    float windSkin=(.65+.44*openWater)*(.34+.97*gust);
+    vec2 q0=p*.129-drift*.066;
+    vec2 slopes=slopeFromMap(texture2D(normalMap0,q0).xyz*2.-1.)*.094;
+    mat2 yaw=mat2(.819,-.574,.574,.819);
+    vec2 q1=yaw*p*.382-drift*.116+vec2(.431,.061);
+    vec2 q2=vec2(-p.y,p.x)*.87-crossWind*.184*time;
+    vec2 cap=slopeFromMap(textureGrad(normalMap0,q1,yaw*px*.382,yaw*pz*.382).xyz*2.-1.);
+    slopes+=(cap*yaw)*.068*mediumFade;
+    vec2 micro=slopeFromMap(texture2D(normalMap0,q2).xyz*2.-1.);
+    slopes+=vec2(micro.y,-micro.x)*.043*detailFade;
+    float train=dot(p,wind)*11.45+.93*sin(dot(p,crossWind)*2.43-time*1.3)-time*10.6;
+    float band=1.-smoothstep(.61,2.97,fwidth(train));
+    slopes+=wind*cos(train)*.014*band;
+    float ripple=dot(p,crossWind)*33.7+1.37*sin(dot(p,wind)*5.31+time*.51)-time*18.13;
+    float resolve=1.-smoothstep(.73,2.89,fwidth(ripple));
+    slopes+=crossWind*(.011+.013*gust)*cos(ripple)*resolve*openWater;
+    vec2 serpentine=vec2(dot(p,wind),dot(p,crossWind));
+    float riffle=serpentine.x*24.1+cos(serpentine.y*11.3-time*1.18)*1.1+sin(serpentine.x*12.9-time*2.19)-time*4.8;
+    slopes+=wind*.016*cos(riffle)*resolve*gust;
+    slopes*=windSkin*(1.-.08*inspect);
+    // A few independent rings where falling petals reach the east cove.
+    for(int i=0;i<3;i++){
+      float j=float(i);
+      vec2 origin=vec2(7.67+2.68*j,2.56-2.13*j);
+      vec2 off=p-origin;
+      float r=length(off),age=mod(time+1.26+2.13*j,6.3);
+      float front=r-.51*age;
+      float packet=exp(-front*front*23.)*smoothstep(.0,.31,age)*(1.-smoothstep(.71,2.57,age));
+      slopes+=.043*off/max(.025,r)*sin(57.*front+2.9*age)*packet*(1.-smoothstep(.021,.072,footprint));
     }
     // A single filtered sample of the local CPU wake field, independent of fish count.
     vec2 wakeUV=p/(2.0*fishWakeHalf)+0.5;
     if(fishWakeReady>0.5 && footprint<0.6 && all(greaterThan(wakeUV,vec2(0.0))) && all(lessThan(wakeUV,vec2(1.0)))){
       vec2 wake=(textureLod(fishWakeMap,wakeUV,0.0).rg*255.0-128.0)*(fishWakeSlope/127.0);
       float rim=smoothstep(0.0,0.04,min(min(wakeUV.x,wakeUV.y),min(1.0-wakeUV.x,1.0-wakeUV.y)));
-      slopes+=wake*rim*(1.0-smoothstep(0.12,0.6,footprint));
+      slopes+=wake*1.69*rim*(1.0-smoothstep(0.12,0.6,footprint));
     }
-    vec3 normal = normalize(largeNormal + vec3(slopes.x, 0.0, slopes.y));
+    vec3 normal = normalize(largeNormal + .94*vec3(slopes.x, 0.0, slopes.y));
     float ndv = max(0.001, dot(normal, toEye));
     vec2 refractUV = clamp(refractionCoord.xy / refractionCoord.w, 0.002, 0.998);
     vec3 bed;
@@ -177,43 +213,42 @@ const fragmentShader = /* glsl */`
     // Distortion is perspective-scaled and vanishes at the exact waterline;
     // reject foreground silhouettes and discontinuities in the depth buffer.
     float viewDistance = max(1.0, distance(cameraPosition, worldSurface));
-    vec2 distortion = screenSlope * (0.045 + 0.10 / viewDistance);
+    vec2 distortion = screenSlope * (0.092 + 0.095 / viewDistance);
+    // Vertical changes in slope dominate a grazing view of reflecting water.
+    // Project the horizontal slope in view space even near the horizon.
+    distortion.y += dot(normal.xz,normalize(toEye.xz+vec2(1e-7))) * .149 * (1.-ndv);
+
+    distortion=clamp(distortion,vec2(-.042),vec2(.042));
     // Screen-space refraction with a physical direction. Estimate the hit on
     // the local depth plane, then reject depth discontinuities (fish silhouettes,
     // bridge legs and banks). A bounded footprint avoids off-screen smearing.
-    vec2 distortedUV=refractUV;
-    float refractionConfidence=0.0;
     vec3 transmittedRay=refract(-toEye,normal,1.0/waterIor);
     float verticalCos=max(0.12,-transmittedRay.y);
-    if(hasBed && transmittedRay.y < -0.12){
-      vec3 hit=worldSurface+transmittedRay*min(12.0,verticalDepth/verticalCos);
-      vec2 projected=projectUnderwater(hit,refractUV);
-      vec2 offset=projected-refractUV;
-      offset*=min(1.0,0.065/max(0.0001,length(offset)));
-      vec2 candidate=refractUV+offset*edgeRoom(refractUV)*smoothstep(0.0,0.12,verticalDepth);
-      vec3 distortedBed;
-      if(all(greaterThan(candidate,vec2(0.002)))&&all(lessThan(candidate,vec2(0.998)))){
-        bool validDistorted=floorPosition(candidate,distortedBed);
-        if(validDistorted){
-          float tolerance=max(0.14,verticalDepth*0.23);
-          refractionConfidence=1.0-smoothstep(tolerance*.38,tolerance,abs(distortedBed.y-bed.y));
-          distortedUV=candidate;
-          bed=mix(bed,distortedBed,refractionConfidence);
-          verticalDepth=max(0.0,worldSurface.y-bed.y);
-        }
-      }
+    // Use a continuous reference sheet for screen displacement, then
+    // reconstruct depth from that same UV. Using a different parallax offset
+    // for fish and bed tore the contours at the depth discontinuities.
+    float sheet=.37*min(1.,viewDistance*.28);
+    vec2 hitUV=projectUnderwater(worldSurface+transmittedRay*(sheet/verticalCos),refractUV);
+    vec2 offset=hitUV-refractUV;
+    offset*=min(1.,.014/max(.0001,length(offset)));
+    float immersion=smoothstep(.014,.22,verticalDepth);
+    // Let the resolved wave facets bend the whole submerged scene. This is
+    // continuous across a swimming silhouette, including the fin membrane.
+    vec2 waviness=screenSlope*vec2(.065,.083)*(.52+.48*ndv)*(1.-.62*smoothstep(5.,18.,viewDistance));
+    vec2 candidate=refractUV+clamp(offset+waviness,vec2(-.025),vec2(.025))*edgeRoom(refractUV)*immersion;
+    vec3 refractedHit;
+    if(hasBed && floorPosition(candidate,refractedHit)){
+      refractUV=candidate;bed=refractedHit;verticalDepth=max(0.,worldSurface.y-bed.y);
     }
     float travel=hasBed?clamp(verticalDepth/verticalCos,0.0,45.0):45.0;
+    // The oblique capture uses the real eye. Its path along the view ray
+    // diverges from the refracted path near the horizon. Hide submerged
+    // silhouettes on the far side of the critical-angle band.
+    float angleFade=1.-smoothstep(.095,.45,toEye.y);
+    travel=min(45.,travel*(1.+.47*angleFade));
     float directVisibility=pondSunVisibility(worldSurface);
     vec3 transmission = exp(-absorption * travel);
-    vec3 bottomLight=vec3(0.0);
-    if(hasBed){
-      // Smoothly blend radiance only in the confidence transition. A hard
-      // accept/reject switch creates a visible line across sloping bottoms.
-      if(refractionConfidence<=0.001)bottomLight=textureLod(refractionMap,refractUV,0.0).rgb;
-      else if(refractionConfidence>=0.999)bottomLight=textureLod(refractionMap,distortedUV,0.0).rgb;
-      else bottomLight=mix(textureLod(refractionMap,refractUV,0.0).rgb,textureLod(refractionMap,distortedUV,0.0).rgb,refractionConfidence);
-    }
+    vec3 bottomLight=hasBed?textureLod(refractionMap,refractUV,0.).rgb:vec3(0.);
     // The refraction target was shaded in air. Approximate the missing incoming light path (sun/sky mixture)
     // without treating the entire shaded refraction target as direct light
     // or applying another absorption pass to reflected radiance.
@@ -239,10 +274,33 @@ const fragmentShader = /* glsl */`
         bottomLight*=mix(1.0,focus,causticStrength*exp(-depth*.85)*detailFade*resolved*entryVisibility);
       }
     }
-    vec3 body = bottomLight * transmission + scatterColor * (1.0 - transmission) * illumination * mix(0.72,1.0,directVisibility);
+    if(hasBed&&verticalDepth>.29&&abs(bed.x)<18.&&abs(bed.z)<18.){
+      vec3 lightPath=refract(-sunDirection,vec3(0.,1.,0.),1./waterIor);
+      vec2 entry=bed.xz-lightPath.xz*max(0.,waterLevel-bed.y)/max(.1,-lightPath.y);
+      vec2 occ=texture2D(fishShade,entry/36.+.5).rg;
+      float gap=verticalDepth-occ.g*4.25;
+      bottomLight*=1.-.57*occ.r*smoothstep(.19,.47,gap)*exp(-.73*max(0.,gap))*(.45+.55*directVisibility);
+    }
+    float openness=mix(.52,1.,directVisibility);
+    float particulate=.86+.11*sin(dot(p,vec2(.64,.78))-.33*time)+.06*sin(p.x*2.01+p.y*1.23+.42*time);
+    vec3 diffuseWater=scatterColor*(1.-transmission)*illumination*openness*particulate;
+    vec3 body=bottomLight*transmission+diffuseWater;
+    float veil=1.-exp(-travel*.235);
+    vec3 skyTint=mix(vec3(.017,.061,.074),vec3(.089,.197,.174),illumination);
+    body=mix(body,skyTint*(.57+.43*openness),veil*.39);
+    // Fine interference from two capillary wave trains. These bands are
+    // projected in pond coordinates, including over a passing koi's back.
+    if(hasBed && causticStrength>0.0 && sunDirection.y>0.0){
+      vec2 w=bed.xz*vec2(8.8,9.6)+bed.y*vec2(.77,-1.45);
+      vec2 flow=w+1.26*sin(w.yx*.847+vec2(.63,-.43)*time)+.58*sin(w.yx*1.46-.27*time);
+      float phase=sin(flow.x+.37*time)+sin(flow.y-.44*time)+.54*sin(dot(flow,vec2(.76,.94))+.28*time);
+      float ridge=exp(-phase*phase*12.);
+      float falloff=exp(-.41*verticalDepth)*smoothstep(.095,.41,verticalDepth)*detailFade;
+      body*=1.+(ridge-.17)*.78*falloff*(.39+.61*directVisibility);
+    }
     float fresnel = dielectricFresnel(ndv);
     vec2 reflectUV = clamp(reflectionCoord.xy / reflectionCoord.w, 0.002, 0.998);
-    reflectUV = clamp(reflectUV + vec2(-distortion.x, distortion.y)*edgeRoom(reflectUV), 0.002, 0.998);
+    reflectUV = clamp(reflectUV + vec2(-distortion.x, distortion.y)*.92*edgeRoom(reflectUV), 0.002, 0.998);
     // A compact footprint filter for reflection detail; the normal field still
     // provides the actual spatial distortion, not a uniform blur overlay.
     vec2 blur = reflectionTexel * (0.65 + 1.3 * (1.0-detailFade));
@@ -256,7 +314,24 @@ const fragmentShader = /* glsl */`
       reflected+=texture2D(reflectionMap,clamp(reflectUV+vec2(0.0,blur.y),.002,.998)).rgb*.11;
       reflected+=texture2D(reflectionMap,clamp(reflectUV-vec2(0.0,blur.y),.002,.998)).rgb*.11;
     }
-    vec3 radiance = mix(body, reflected, fresnel);
+    // The suspended jade tint is strongest over open water. The reeds
+    // and fish remain visible in the shallow shelf.
+    float lakeDepth=1.-exp(-max(verticalDepth,0.)*.71);
+    body*=mix(vec3(.965,1.,1.),vec3(.63,1.10,1.16),lakeDepth);
+    // A grazing eye sees a path several metres longer than a top-down eye.
+    float longPath=1.-smoothstep(.04,.49,ndv);
+    body*=mix(vec3(1.),vec3(.45,.68,.77),longPath);
+    // The unresolved normal distribution softens the reflectance shoulder
+    // but preserves the zero-angle Fresnel limit and readable fish.
+    float glancing=smoothstep(.02,.76,1.-ndv);
+    float sheetLight=.023+.082*glancing+.027*inspect;
+    float film=clamp(fresnel+sheetLight*(1.-fresnel),0.,1.);
+    // Recovery at the horizon is smooth even when a local wave normal
+    // tilts toward the viewer while the real eye is almost level.
+    film=mix(film,1.,1.-smoothstep(.004,.105,toEye.y));
+    vec3 radiance=mix(body,reflected,film);
+    vec3 reflectionPeak=max(vec3(0.),reflected-.64);
+    radiance+=reflectionPeak*(.098*glancing+.027*inspect);
 
     // Dielectric GGX with Smith masking, using V·H rather than view Fresnel
     // for direct specular. Derivatives widen unresolved glints at distance.
@@ -264,14 +339,24 @@ const fragmentShader = /* glsl */`
     float ndh = max(dot(normal, halfDirection), 0.0);
     float ndl = max(dot(normal, sunDirection), 0.0);
     float vdh = max(dot(toEye, halfDirection), 0.0);
-    float alpha = clamp(0.065 + 0.38*length(fwidth(normal)), 0.065, 0.22);
+    float alpha=clamp(.011+.013*windSkin+.18*length(fwidth(normal)),.013,.097);
     float a2 = alpha*alpha;
     float denom = ndh*ndh*(a2-1.0)+1.0;
     float distribution = a2/(PI*denom*denom);
     float gv = 2.0*ndv/(ndv+sqrt(a2+(1.0-a2)*ndv*ndv));
     float gl = 2.0*ndl/(ndl+sqrt(a2+(1.0-a2)*ndl*ndl));
     float specular = distribution*gv*gl*dielectricFresnel(vdh)/(4.0*ndv);
-    radiance += sunColor * min(specular,3.0)*0.32*directVisibility;
+    // The sky probe already carries the finite disk. Preserve fine golden
+    // glints on the water without clipping a broad white strip at sundown.
+    float gleam=specular/(1.+specular*mix(.28,.19,smoothstep(.48,.8,illumination)));
+    float skinShadow=smoothstep(.006,.29,verticalDepth);
+    // The unresolved facets preserve a soft rim surrounding the small
+    // specular peaks. Shade both lobes with the actual bridge and foliage.
+    float width=.051+.032*gust;
+    float soft=width*width/max(.000047,pow(max(0.,1.+(width*width-1.)*ndh*ndh),2.));
+    float halo=.064*soft*dielectricFresnel(vdh)/(ndv+.18);
+    radiance+=sunColor*(.19*halo)*directVisibility*skinShadow;
+    radiance += sunColor * gleam*.33*directVisibility*skinShadow;
     // No screen-depth fog tint: the reflection target already integrates
     // the world-space valley medium on its own reflected optical path.
     // Keep the near water transmission and Fresnel balance unchanged.
@@ -282,12 +367,8 @@ const fragmentShader = /* glsl */`
 `;
 
 export async function createLake({ renderer, mobile, reducedMotion, sun }) {
-  const loader = new THREE.TextureLoader();
-  const normalMaps = await Promise.all(['textures/water-normal-1.jpg', 'textures/water-normal-2.jpg'].map(path => optionalAsset(
-    () => loader.loadAsync(`${import.meta.env?.BASE_URL??'/'}${path}`),
-    () => { const texture = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); texture.needsUpdate = true; return texture; },
-  )));
-  normalMaps.forEach(texture => { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy()); });
+  const rippleMap=capillaryField();
+  rippleMap.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const geometry = new THREE.PlaneGeometry(240, 240, 192, 192);
   const grid=geometry.attributes.position;
   for(let i=0;i<grid.count;i++)grid.setXY(i,pondGridCoordinate(grid.getX(i)/120),pondGridCoordinate(grid.getY(i)/120,-8));
@@ -297,7 +378,7 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
   reflector.matrixAutoUpdate = refractor.matrixAutoUpdate = false;
   const reflectionTarget = reflector.getRenderTarget(), refractionTarget = refractor.getRenderTarget();
   refractionTarget.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
-  const wakeField=createWakeField();
+  const wakeField=createWakeField(),shade=koiShade(mobile?384:512);
   const wakeTexture=new THREE.DataTexture(wakeField.data,wakeField.size,wakeField.size,THREE.RGBAFormat,THREE.UnsignedByteType);
   wakeTexture.minFilter=wakeTexture.magFilter=THREE.LinearFilter;wakeTexture.generateMipmaps=false;wakeTexture.needsUpdate=true;
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
@@ -319,9 +400,9 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
     illumination: { value: 1 },
   }]);
   Object.assign(uniforms, {
-    fishWakeMap:{value:wakeTexture},
+    fishShade:{value:shade.tex},fishWakeMap:{value:wakeTexture},
     reflectionMap: { value: reflectionTarget.texture }, refractionMap: { value: refractionTarget.texture },
-    depthMap: { value: refractionTarget.depthTexture }, normalMap0: { value: normalMaps[0] }, normalMap1: { value: normalMaps[1] },
+    depthMap: { value: refractionTarget.depthTexture }, normalMap0: { value: rippleMap }, inspect: {value:0},
   });
   const material = new THREE.ShaderMaterial({ name: 'Depth-Aware Lake', uniforms, vertexShader, fragmentShader, fog: true });
   const water = new THREE.Mesh(geometry, material); water.rotation.x = -Math.PI / 2; water.position.y = WATER_LEVEL; water.name = '清波·深度透射水面';
@@ -333,16 +414,24 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
   refractor.camera.layers.enable(RENDER_LAYERS.belowWater);
   refractor.camera.layers.enable(RENDER_LAYERS.pondFloor);
   let submergedObjects=[];
+  const visibility=lakeVisibility(renderer.getContext?.());
+  // Draw after opaque architecture, before the far sky triangle. The query
+  // counts passing samples and is resolved only by a subsequent frame.
+  water.renderOrder=9000;
+  water.onAfterRender=()=>visibility.end();
   const reflectionSourceCamera = new THREE.PerspectiveCamera();
   const inverseWaterWorld = new THREE.Matrix4();
   const cameraKey = new Float64Array(32);
   const reflectionCache=createPassCache(),refractionCache=createPassCache();
   let profile=null,clockTime=0,reflectionPasses=0,refractionPasses=0,lastPasses=0;
   let fishSurfaceSource=null,wakeAt=-Infinity;
-  const invalidate=()=>{reflectionCache.invalidate();refractionCache.invalidate();wakeAt=-Infinity;};
+  const invalidate=()=>{visibility.invalidate();reflectionCache.invalidate();refractionCache.invalidate();wakeAt=-Infinity;};
+  let renderMirror=draw=>draw(),renderRefracted=draw=>draw(),reflectionFraction=1,refractionFraction=1;
   water.onBeforeRender = (activeRenderer, scene, camera) => {
     cameraKey.set(camera.matrixWorld.elements,0);cameraKey.set(camera.projectionMatrix.elements,16);
     const key=cameraKey;
+    const occluded=visibility.hidden(key);
+    if(occluded){lastPasses=0;visibility.begin();return;}
     const reflectDue=!profile||reflectionCache.shouldRender(key,clockTime,reducedMotion?0:profile.reflectionHz);
     const refractDue=!profile||refractionCache.shouldRender(key,clockTime,reducedMotion?0:profile.refractionHz);
     lastPasses=0;
@@ -358,9 +447,14 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
           reflector.matrixWorld.copy(water.matrixWorld);
           // Mirror the off-axis X offset, but only when the mirror is rendered.
           reflectionSourceCamera.copy(camera,false);
-          reflectionSourceCamera.projectionMatrix.elements[8]*=-1;
+          // Reserve a border for wave distortion. Scale the off-axis
+          // principal point by the same factor as the focal lengths.
+          const e=reflectionSourceCamera.projectionMatrix.elements;
+          e[8]*=-1;
+          for(const i of [0,5,8,9])e[i]*=.91;
           reflectionSourceCamera.projectionMatrixInverse.copy(reflectionSourceCamera.projectionMatrix).invert();
-          reflector.onBeforeRender(activeRenderer,scene,reflectionSourceCamera);
+          reflectionFraction=limitWaterTarget(reflectionTarget,reflectionSourceCamera,.048);
+          renderMirror(()=>reflector.onBeforeRender(activeRenderer,scene,reflectionSourceCamera));
           uniforms.reflectionMatrix.value.copy(reflector.material.uniforms.textureMatrix.value).multiply(inverseWaterWorld);
           reflectionCache.commit(key,clockTime);reflectionPasses++;lastPasses++;
         }
@@ -369,12 +463,14 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
           scene.background=null;
           if(fishSurfaceSource){
             const pose=fishSurfaceSource(camera);
+            if(pose)shade.update(pose,uniforms.sunDirection.value);
             if(!reducedMotion&&pose&&clockTime-wakeAt>=1/(profile?.wakeHz??20)-1e-8){
               wakeField.update(pose);wakeTexture.needsUpdate=true;wakeAt=clockTime;
               uniforms.fishWakeReady.value=wakeField.stats().sources>0?1:0;
             }
           }
-          refractor.onBeforeRender(activeRenderer,scene,camera);
+          refractionFraction=limitWaterTarget(refractionTarget,camera,.025);
+          renderRefracted(()=>refractor.onBeforeRender(activeRenderer,scene,camera));
           uniforms.refractionMatrix.value.copy(refractor.material.uniforms.textureMatrix.value).multiply(inverseWaterWorld);
           uniforms.refractionViewProjection.value.multiplyMatrices(refractor.camera.projectionMatrix,refractor.camera.matrixWorldInverse);
           uniforms.inverseRefractionViewProjection.value.copy(uniforms.refractionViewProjection.value).invert();
@@ -385,10 +481,13 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
         activeRenderer.setRenderTarget(previousTarget);activeRenderer.shadowMap.autoUpdate=previousShadowUpdate;activeRenderer.xr.enabled=previousXr;
       }
     }
+    visibility.begin();
     // Main renderer has already completed the shadow pass. A theme/quality
     // switch replaces the target; never retain its disposed texture.
     const shadow=sun.shadow,map=shadow?.map;
-    const shadowAvailable=Boolean(activeRenderer.shadowMap.enabled&&activeRenderer.shadowMap.type===THREE.PCFShadowMap&&sun.castShadow&&map?.texture);
+    const mode=activeRenderer.shadowMap.type;
+    const packedDepth=mode===THREE.PCFShadowMap||mode===THREE.PCFSoftShadowMap;
+    const shadowAvailable=Boolean(activeRenderer.shadowMap.enabled&&packedDepth&&sun.castShadow&&map?.texture);
     uniforms.waterShadowReady.value=shadowAvailable?1:0;
     uniforms.waterShadowMap.value=shadowAvailable?map.texture:null;
     if(shadowAvailable){
@@ -399,11 +498,14 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
       uniforms.waterShadowRadius.value=Math.max(1,shadow.radius*.75);
     }
   };
-  function resize(width, height, isMobile) {
+  let inspectingKoi=false;
+  function resize(width, height, isMobile, captureRatio) {
     const maxSide = isMobile ? 1024 : 2048, ratio = Math.min(devicePixelRatio, 1.5, maxSide / Math.max(width, height));
-    const rp=profile?pixelRatio(width,height,devicePixelRatio,profile):ratio;
+    const rp=captureRatio??(profile?pixelRatio(width,height,devicePixelRatio,profile):ratio);
     const [rw,rh]=targetSize(width,height,rp,profile?.reflection??1,profile?.waterMax??maxSide);
-    const [tw,th]=targetSize(width,height,rp,profile?.refraction??1,profile?.waterMax??maxSide);
+    // Spend texels on submerged fish only in the dedicated inspection view.
+    const tx=profile?.refraction??1;
+    const [tw,th]=targetSize(width,height,rp,inspectingKoi?1:tx,profile?.waterMax??maxSide);
     const changed=reflectionTarget.width!==rw||reflectionTarget.height!==rh||refractionTarget.width!==tw||refractionTarget.height!==th;
     if(reflectionTarget.width!==rw||reflectionTarget.height!==rh)reflectionTarget.setSize(rw,rh);
     if(refractionTarget.width!==tw||refractionTarget.height!==th)refractionTarget.setSize(tw,th);
@@ -412,9 +514,15 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
   resize(innerWidth, innerHeight, mobile);
   return {
     water, resize, invalidate,
+    inspectKoi(active){
+      if(active===inspectingKoi)return;
+      inspectingKoi=active;uniforms.inspect.value=active?1:0;resize(innerWidth,innerHeight,mobile);
+    },
+    setRefractionDetail(detail){renderRefracted=detail;invalidate();},
+    setMirrorDetail(detail){renderMirror=detail;invalidate();},
     setFishSurfaceSource(source){fishSurfaceSource=source;uniforms.fishWakeReady.value=0;invalidate();},
     setQuality(next){profile=next;uniforms.reflectionTaps.value=next.reflectionTaps;resize(innerWidth,innerHeight,mobile);},
-    dispose(){water.removeFromParent();reflector.dispose();refractor.dispose();material.dispose();geometry.dispose();normalMaps.forEach(texture=>texture.dispose());wakeTexture.dispose();},
+    dispose(){visibility.dispose();water.removeFromParent();reflector.dispose();refractor.dispose();material.dispose();geometry.dispose();rippleMap.dispose();wakeTexture.dispose();shade.tex.dispose();},
     async prepare(renderer,scene) {
       if(typeof renderer.compileAsync!=='function')return;
       const previousTarget=renderer.getRenderTarget();
@@ -439,9 +547,9 @@ export async function createLake({ renderer, mobile, reducedMotion, sun }) {
       uniforms.sunColor.value.copy(sun.color).multiplyScalar(sun.intensity);
       uniforms.scatterColor.value.setRGB(...(night ? LAKE_OPTICS.scatterNight : LAKE_OPTICS.scatterDay));
       uniforms.illumination.value = night ? .32 : 1;
-      uniforms.causticStrength.value = night ? 0 : .42;
+      uniforms.causticStrength.value = night ? 0 : .63;
     },
-    stats: () => ({ time: uniforms.time.value, reflectionSize: [reflectionTarget.width, reflectionTarget.height], refractionSize:[refractionTarget.width,refractionTarget.height], reflectionPasses,refractionPasses,lastPasses,depthTexture: Boolean(refractionTarget.depthTexture), waveLayers: 5, fishWake:wakeField.stats(),wakeTextureBytes:wakeField.data.byteLength, directShadow: Boolean(uniforms.waterShadowReady.value), absorption: [...LAKE_OPTICS.absorption] }),
+    stats: () => ({...visibility.stats(),reflectionFraction,refractionFraction,time: uniforms.time.value, reflectionSize: [reflectionTarget.width, reflectionTarget.height], refractionSize:[refractionTarget.width,refractionTarget.height], reflectionPasses,refractionPasses,lastPasses,depthTexture: Boolean(refractionTarget.depthTexture), waveLayers: 5, fishWake:wakeField.stats(),wakeTextureBytes:wakeField.data.byteLength, directShadow: Boolean(uniforms.waterShadowReady.value), absorption: [...LAKE_OPTICS.absorption] }),
   };
 }
 

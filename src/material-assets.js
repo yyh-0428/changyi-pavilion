@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 
 export const SURFACE_ASSETS = {
-  wood: 'timber-albedo-v6.png',
-  bark: 'peach-bark-albedo-v6.png',
-  tile: 'blue-clay-albedo-v6.png',
+  wood: 'wood-color-52.jpg', woodDetail: 'wood-detail-52.jpg',
+  bark: 'bark-color-52.jpg', barkDetail: 'bark-detail-52.jpg',
+  stone: 'facing-color-52.jpg', stoneDetail: 'facing-detail-52.jpg',
+  crag: 'crag-color-52.jpg', cragDetail: 'crag-detail-52.jpg',
+  tile: 'blue-clay.jpg',
 };
 
 export async function loadSurfaceImages(baseURL, loadImage = url => new THREE.ImageLoader().loadAsync(url)) {

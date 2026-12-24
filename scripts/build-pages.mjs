@@ -1,3 +1,4 @@
+import {copyComparisons} from './compare-pages.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -22,5 +23,6 @@ if(process.env.PAGES_BASE_URL){
   html=html.replace(/(<meta property="og:url" content=")[^"]*(")/,(_,a,b)=>a+escape(site.href)+b).replace(/(<meta property="og:image" content=")[^"]*(")/,(_,a,b)=>a+escape(new URL('pavilion-cover.jpg',site).href)+b);
   await writeFile(htmlFile,html);
 }
+await copyComparisons(fileURLToPath(new URL('../docs/compare/',import.meta.url)),fileURLToPath(new URL('compare/',out)));
 await writeFile(new URL('.nojekyll',out),'');
 console.log(JSON.stringify(await verifyBuild(fileURLToPath(out),{expectedBase:base,requireNoJekyll:true}),null,2));

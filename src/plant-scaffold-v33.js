@@ -20,8 +20,11 @@ export function fusedScaffold(branches,step=.030){
       const start=[0,1,2].map(k=>Math.max(0,Math.floor((Math.min(a.center[k],b.center[k])-rad)/step)-lo[k]));
       const end=[0,1,2].map(k=>Math.min(hi[k]-lo[k],Math.ceil((Math.max(a.center[k],b.center[k])+rad)/step)-lo[k]));
       for(let z=start[2];z<=end[2];z++)for(let y=start[1];y<=end[1];y++)for(let x=start[0];x<=end[0];x++){
-        const p=world(x,y,z),ap=sub(p,a.center),t=Math.max(0,Math.min(1,dot(ap,d)/den)),radius=a.radius+(b.radius-a.radius)*t;
-        const dist=Math.hypot(...sub(ap,mul(d,t)))-radius;
+        const dx=(x+lo[0]+.173)*step-a.center[0];
+        const dy=(y+lo[1]+.307)*step-a.center[1];
+        const dz=(z+lo[2]+.419)*step-a.center[2];
+        const t=Math.max(0,Math.min(1,(dx*d[0]+dy*d[1]+dz*d[2])/den));
+        const dist=Math.hypot(dx-t*d[0],dy-t*d[1],dz-t*d[2])-(a.radius+(b.radius-a.radius)*t);
         if(dist>pad)continue;const k=id(x,y,z);if(dist<(branchField.get(k)??pad))branchField.set(k,dist);
       }
     }
@@ -76,19 +79,28 @@ export function scaffoldBarkUV(mesh,branches){
   const segments=curves.map(c=>c.rings.slice(0,-1).map((a,i)=>{
     const b=c.rings[i+1],d=sub(b.center,a.center);return {a,b,d,den:dot(d,d),i,count:c.rings.length-1,length:c.length};}));
   const N=mesh.position.length/3,choice=new Uint16Array(N),cache=new Map();
+  // Choose the closest surface first. Only the winning segment needs a
+  // transported frame and cylindrical coordinates. Avoid temporary arrays
+  // and atan2 calls for every trial segment of every branch at startup.
   function project(p,bi){
-    let best=Infinity,result=null;
-    for(const s of segments[bi]){
+    let best=Infinity,winner=null,u=0,branch=bi;
+    const end=bi<0?segments.length:bi+1;
+    for(let bIndex=Math.max(0,bi);bIndex<end;bIndex++)for(const s of segments[bIndex]){
       const a=s.a,b=s.b,d=s.d,x=p[0]-a.center[0],y=p[1]-a.center[1],z=p[2]-a.center[2];
-      const t=Math.max(0,Math.min(1,(x*d[0]+y*d[1]+z*d[2])/s.den)),off=[x-t*d[0],y-t*d[1],z-t*d[2]],r=a.radius+(b.radius-a.radius)*t;
-      const len=Math.hypot(...off),cost=Math.abs(len-r)+.06*len;
-      if(cost<best){best=cost;const n=unit(add(mul(a.n,1-t),mul(b.n,t))),q=unit(add(mul(a.q,1-t),mul(b.q,t)));result={u:Math.atan2(dot(off,q),dot(off,n))/(2*Math.PI)+.5,v:(s.i+t)/s.count*s.length/.9,cost};}
-    }return result;
+      const t=Math.max(0,Math.min(1,(x*d[0]+y*d[1]+z*d[2])/s.den)),r=a.radius+(b.radius-a.radius)*t;
+      const dx=x-t*d[0],dy=y-t*d[1],dz=z-t*d[2];
+      if(dx*dx+dy*dy+dz*dz>(best+r)**2)continue;
+      const len=Math.hypot(dx,dy,dz),cost=Math.abs(len-r)+.06*len;
+      if(cost<best){best=cost;winner=s;u=t;branch=bIndex;}
+    }
+    const {a,b,d,i,count,length}=winner;
+    const off=sub(sub(p,a.center),mul(d,u));
+    const n=unit(add(mul(a.n,1-u),mul(b.n,u))),q=unit(add(mul(a.q,1-u),mul(b.q,u)));
+    return {u:Math.atan2(dot(off,q),dot(off,n))/(2*Math.PI)+.5,v:(i+u)/count*length/.9,cost:best,branch};
   }
   for(let i=0;i<N;i++){
-    const p=mesh.position.slice(i*3,i*3+3);let best=Infinity,selected=0,selectedUV;
-    for(let b=0;b<segments.length;b++){const uv=project(p,b);if(uv.cost<best){best=uv.cost;selected=b;selectedUV=uv;}}
-    choice[i]=selected;cache.set(i*segments.length+selected,selectedUV);
+    const selectedUV=project(mesh.position.slice(i*3,i*3+3),-1);
+    choice[i]=selectedUV.branch;cache.set(i*segments.length+selectedUV.branch,selectedUV);
   }
   const position=[],normal=[],uv=[],index=[],mapped=new Map();
   const repeats=curves.map(c=>Math.max(1,Math.round(c.rings[0].radius*2*Math.PI/.42)));

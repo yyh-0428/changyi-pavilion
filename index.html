@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#d8e1da" />
-    <meta name="description" content="长衣亭，赠予张依婷。愿挽星河缀嫁裳。" />
-    <meta name="pavilion-version" content="41" />
+    <meta name="description" content="我把你的名字藏进了长衣亭。依婷，一起看夕阳吧。" />
+    <meta name="pavilion-version" content="56" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="长衣亭 · 予张依婷" />
     <meta property="og:description" content="予你，一处朝暮。愿挽星河缀嫁裳。" />
@@ -20,33 +20,53 @@
     <main id="experience" data-theme="sunset" data-view="overview">
       <div id="scene" aria-label="长衣亭三维场景"></div>
       <header class="masthead">
-        <a class="signature" href="./" aria-label="长衣亭首页"><span class="seal">依</span><span>长衣亭<span class="signature-en">CHANGYI PAVILION</span></span></a>
-        <div class="header-right"><span class="dedication">为张依婷而筑</span><div class="view-shortcuts" inert role="group" aria-label="观景"><button class="text-action" data-view="fish" aria-pressed="false"><i data-lucide="fish"></i><span>观鲤</span></button><button class="text-action" data-view="overview" aria-pressed="true"><i data-lucide="landmark"></i><span>观亭</span></button></div><button class="text-action" id="poem-open" aria-haspopup="dialog"><i data-lucide="feather"></i><span>诗笺</span></button></div>
+        <a class="signature" href="./" aria-label="长衣亭首页"><span class="seal">依</span><span class="to-yiting">予 · 张依婷</span></a>
+        <div class="header-right">
+          <div class="view-shortcuts" inert role="group" aria-label="观景">
+            <button class="text-action" data-view="overview" aria-pressed="true">观亭</button>
+            <button class="text-action" data-view="gallery" aria-pressed="false">游廊</button>
+            <button class="text-action" data-view="koi" aria-pressed="false">观鲤</button>
+            <button class="text-action" data-view="rockery" aria-pressed="false">相依</button>
+          </div>
+          <button class="text-action" id="poem-open" aria-haspopup="dialog"><i data-lucide="feather"></i><span>诗笺</span></button>
+        </div>
       </header>
 
       <section class="inscription" aria-labelledby="pavilion-title">
-        <div class="eyebrow"><span class="fine-rule"></span>一亭 · 一生</div>
         <h1 id="pavilion-title">长衣亭</h1>
         <p class="scene-verse" id="scene-verse">瑶台纵有月华凉，<br />不及携卿看夕阳。</p>
-        <div class="inscription-foot"><span class="tiny-seal">婷</span><span>予你，一处朝暮。</span></div>
+        <div class="inscription-foot"><span>一亭<br />一生</span></div>
       </section>
+      <button type="button" id="tea-note" aria-label="读茶案上给依婷的信" aria-haspopup="dialog" hidden><span>展信</span></button>
 
-      <div id="loading" role="status"><div class="loading-mark">亭</div><span>亭前候你</span><div class="loading-line"></div></div>
+      <div class="koi-switch" role="group" aria-label="近看锦鲤">
+        <button type="button" id="koi-next" title="换一尾锦鲤"><span id="koi-name" aria-live="polite">红白</span><span>换一尾</span><span aria-hidden="true">→</span></button>
+        <button type="button" id="koi-return">继续跟随</button>
+      </div>
+      <aside class="peak-note" aria-label="相依峰，赠依婷"><strong>相依峰</strong><span class="day-line">两峰相依，一亭为你。</span><span class="night-line">为你留一盏灯。</span><b>依婷</b></aside>
+      <div id="loading" role="status"><div class="loading-mark">亭</div><span>依婷，亭前候你</span><div class="loading-line"></div></div>
       <div id="render-error" hidden role="status"><p>此刻先以一幅亭景迎你。<br /><span>写给你的诗，一直都在。</span></p><div class="fallback-actions"><button class="text-action" id="poem-open-fallback" aria-haspopup="dialog"><i data-lucide="feather"></i>读给你的诗</button><button class="text-action" id="reload"><i data-lucide="rotate-cw"></i>再试着入亭</button></div></div>
 
       <footer class="scene-controls" inert>
-        <div class="scene-caption"><span class="status-dot"></span><span id="scene-time">夕照 · 酉时</span><span class="caption-separator"></span><span id="view-name">临水观亭</span><span class="caption-separator"></span><select id="quality-select" aria-label="渲染画质" title="自动画质根据帧时间调整；也可手动选择"><option value="auto">自动画质</option><option value="low">流畅</option><option value="balanced">均衡</option><option value="high">精细</option></select></div>
+        <div class="scene-caption">
+          <button id="walk" type="button" aria-pressed="false" aria-label="自动游园"><i data-lucide="play"></i><i data-lucide="pause"></i><span>游园</span></button>
+          <span class="caption-separator"></span><span id="view-name">临水观亭</span><span hidden id="scene-time">夕照 · 酉时</span>
+          <span id="walk-count" aria-live="polite"></span>
+          <span class="caption-separator quality-rule"></span><select id="quality-select" aria-label="渲染画质" title="自动画质根据帧时间调整；也可手动选择"><option value="auto">自动画质</option><option value="low">流畅</option><option value="balanced">均衡</option><option value="high">精细</option></select></div>
         <div class="light-switch" role="group" aria-label="光景"><button class="light-option active" data-light="sunset" aria-pressed="true"><i data-lucide="sun-medium"></i><span>夕照</span></button><button class="light-option" data-light="moonlight" aria-pressed="false"><i data-lucide="moon"></i><span>月夜</span></button></div>
         <div class="tool-strip">
           <button class="icon-button" id="orbit-toggle" data-tip="自动环绕" aria-label="自动环绕" aria-pressed="false"><i data-lucide="rotate-3d"></i></button>
-          <div class="menu-anchor"><button class="icon-button" id="view-open" data-tip="观景视角" aria-label="观景视角" aria-haspopup="menu" aria-expanded="false"><i data-lucide="scan-eye"></i></button><div class="tool-menu" id="view-menu" role="menu" hidden><button role="menuitemradio" aria-checked="false" data-view="overview"><i data-lucide="mountain"></i>临水观亭</button><button role="menuitemradio" aria-checked="false" data-view="architecture"><i data-lucide="landmark"></i>青瓦重檐</button><button role="menuitemradio" aria-checked="false" data-view="inside"><i data-lucide="lamp"></i>檐下听风</button><button role="menuitemradio" aria-checked="false" data-view="blossom"><i data-lucide="flower-2"></i>花间望亭</button><button role="menuitemradio" aria-checked="false" data-view="garden"><i data-lucide="landmark"></i>曲径入园</button><button role="menuitemradio" aria-checked="false" data-view="moonGate"><i data-lucide="landmark"></i>月洞寻幽</button><button role="menuitemradio" aria-checked="false" data-view="tea"><i data-lucide="lamp"></i>一盏清茗</button><button role="menuitemradio" aria-checked="false" data-view="fish"><i data-lucide="scan-eye"></i>临池观鲤</button><button role="menuitemradio" aria-checked="false" data-view="boat"><i data-lucide="ship"></i>依汀观舟</button><button role="menuitemradio" aria-checked="false" data-view="starlight"><i data-lucide="moon"></i>星河望亭</button></div></div>
+          <div class="menu-anchor"><button class="icon-button" id="view-open" data-tip="观景视角" aria-label="观景视角" aria-haspopup="menu" aria-expanded="false"><i data-lucide="scan-eye"></i></button><div class="tool-menu" id="view-menu" role="menu" hidden><button role="menuitemradio" aria-checked="false" data-view="overview"><i data-lucide="mountain"></i>临水观亭</button><button role="menuitemradio" aria-checked="false" data-view="pineCove"><i data-lucide="mountain"></i>松汀晚照</button><button role="menuitemradio" aria-checked="false" data-view="slate"><i data-lucide="flower-2"></i>梅径拾光</button><button role="menuitemradio" aria-checked="false" data-view="lintel"><i data-lucide="landmark"></i>月门框景</button><button role="menuitemradio" aria-checked="false" data-view="moonPath"><i data-lucide="landmark"></i>花间月洞</button><button role="menuitemradio" aria-checked="false" data-view="fern"><i data-lucide="flower-2"></i>南庭小径</button><button role="menuitemradio" aria-checked="false" data-view="pineGrove"><i data-lucide="mountain"></i>松下听风</button><button role="menuitemradio" aria-checked="false" data-view="meadow"><i data-lucide="flower-2"></i>草际花径</button><button role="menuitemradio" aria-checked="false" data-view="waterline"><i data-lucide="fish"></i>映水听荷</button><button role="menuitemradio" aria-checked="false" data-view="clouds"><i data-lucide="sun-medium"></i>云上望亭</button><button role="menuitemradio" aria-checked="false" data-view="rockery"><i data-lucide="mountain"></i>石畔相依</button><button role="menuitemradio" aria-checked="false" data-view="architecture"><i data-lucide="landmark"></i>青瓦重檐</button><button role="menuitemradio" aria-checked="false" data-view="bell"><i data-lucide="bell"></i>檐铃寄春</button><button role="menuitemradio" aria-checked="false" data-view="inside"><i data-lucide="lamp"></i>檐下听风</button><button role="menuitemradio" aria-checked="false" data-view="blossom"><i data-lucide="flower-2"></i>花间望亭</button><button role="menuitemradio" aria-checked="false" data-view="garden"><i data-lucide="landmark"></i>曲径入园</button><button role="menuitemradio" aria-checked="false" data-view="gallery"><i data-lucide="landmark"></i>疏影水廊</button><button role="menuitemradio" aria-checked="false" data-view="moonGate"><i data-lucide="landmark"></i>月洞寻幽</button><button role="menuitemradio" aria-checked="false" data-view="tea"><i data-lucide="lamp"></i>一盏清茗</button><button role="menuitemradio" aria-checked="false" data-view="koi"><i data-lucide="fish"></i>锦鳞相随</button><button role="menuitemradio" aria-checked="false" data-view="fish"><i data-lucide="scan-eye"></i>临池观鲤</button><button role="menuitemradio" aria-checked="false" data-view="boat"><i data-lucide="ship"></i>依汀观舟</button><button role="menuitemradio" aria-checked="false" data-view="starlight"><i data-lucide="moon"></i>星河望亭</button></div></div>
           <button class="icon-button desktop-tool" id="zoom-in" data-tip="靠近" aria-label="靠近"><i data-lucide="plus"></i></button>
           <button class="icon-button desktop-tool" id="zoom-out" data-tip="远望" aria-label="远望"><i data-lucide="minus"></i></button>
           <span class="tool-divider"></span>
-          <div class="menu-anchor"><button class="icon-button" id="download-open" data-tip="留存" aria-label="留存" aria-haspopup="menu" aria-expanded="false"><i data-lucide="download"></i></button><div class="tool-menu" id="download-menu" role="menu" hidden><button role="menuitem" id="save-image"><i data-lucide="image"></i>保存纪念画笺</button><button role="menuitem" id="save-model"><i data-lucide="box"></i>轻量场景 .glb</button><button role="menuitem" id="save-compatible" title="适合导入建模软件，保留实例颜色，文件较大"><i data-lucide="box"></i>兼容场景 .glb</button><p class="menu-note">模型含亭阁、庭园与画舫；水面为静态近似，不含游动锦鲤与页面题字。</p></div></div>
+          <div class="menu-anchor"><button class="icon-button" id="download-open" data-tip="留存" aria-label="留存" aria-haspopup="menu" aria-expanded="false"><i data-lucide="download"></i></button><div class="tool-menu" id="download-menu" role="menu" hidden><button role="menuitem" id="save-image"><i data-lucide="image"></i>保存纪念画笺</button><button role="menuitem" id="save-model"><i data-lucide="box"></i>轻量场景 .glb</button><button role="menuitem" id="save-compatible" title="适合导入建模软件，保留实例颜色，文件较大"><i data-lucide="box"></i>兼容场景 .glb</button><p class="menu-note">静态模型保留亭、廊、画舫和此刻的鱼群。水波与游鱼在网页里会动。</p></div></div>
+          <button class="icon-button" id="quiet" aria-label="隐藏界面" data-tip="净赏"><i data-lucide="eye-off"></i></button>
           <button class="icon-button" id="fullscreen" data-tip="全屏" aria-label="全屏"><i data-lucide="maximize"></i></button>
         </div>
       </footer>
+      <button id="restore" aria-label="显示界面" hidden><i data-lucide="eye"></i><span>显示界面</span></button>
+      <div id="passing" aria-hidden="true"></div>
       <div id="toast" role="status" aria-live="polite"></div>
       <dialog id="poem-dialog" aria-labelledby="poem-recipient">
         <div class="poem-header"><span id="poem-recipient">予 · 张依婷</span><button class="icon-button" id="poem-close" aria-label="收起诗笺" data-tip="收起诗笺"><i data-lucide="x"></i></button></div>
@@ -56,7 +76,19 @@
           <button class="couplet active" data-stanza="2"><span class="verse-index">三</span><span>瑶台纵有月华凉，<br />不及携卿看夕阳。</span></button>
           <button class="couplet" data-stanza="3"><span class="verse-index">四</span><span>此生相守鬓成霜，<br />愿挽星河缀嫁裳。</span></button>
         </div>
-        <div class="poem-signature"><span class="fine-rule"></span><span>长衣亭中，朝暮与共。</span><span class="tiny-seal">依婷</span></div>
+        <div class="poem-signature"><button id="open-letter" type="button" aria-haspopup="dialog"><i data-lucide="mail"></i>茶案上的信<span aria-hidden="true"> ↗</span></button><span class="tiny-seal">依婷</span></div>
+      </dialog>
+      <dialog id="letter" aria-labelledby="letter-title">
+        <div class="stationery">
+          <button class="icon-button" id="close-letter" aria-label="收起信笺"><i data-lucide="x"></i></button>
+          <div class="letter-art" aria-hidden="true"></div>
+          <h2 id="letter-title">依婷，</h2>
+          <p>我把你的名字藏进了长衣亭。<br>每念一声「衣亭」，<br>都像在轻轻唤你。</p>
+          <p>桌上有两盏茶。<br>想和你坐在这里，<br>看夕阳一点点落进水里。</p>
+          <p>明天也想。</p>
+          <footer><span>长衣亭</span><span class="letter-seal">一亭<br>一生</span></footer>
+          <button id="letter-sunset" type="button"><i data-lucide="sun-medium"></i>一起看夕阳</button>
+        </div>
       </dialog>
     </main>
     <noscript><section class="noscript-poem"><p>银汉低回傍霓裳，明月窥帘照玉珰。<br />若教春色妒卿妆，桃李无言自敛芳。<br />瑶台纵有月华凉，不及携卿看夕阳。<br />此生相守鬓成霜，愿挽星河缀嫁裳。</p><small>长衣亭中，朝暮与共。 · 予张依婷</small></section><style>#loading,.scene-controls,.header-right{display:none}.inscription{opacity:1;transform:none}.noscript-poem{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:18px;background:#f8fcf8e8;font-size:14px;line-height:2.1}</style></noscript>

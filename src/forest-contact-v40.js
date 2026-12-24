@@ -1,3 +1,4 @@
+import {SUN_DIRECTION} from './scenic-composition.js';
 // Static shading of the understory which V39 added without contact shadows.
 // The crown footprints come from the actual generated geometry. Bake a smooth
 // bounded occlusion proxy at terrain vertices; no new lights, draw calls or
@@ -6,7 +7,7 @@ import {MOON_DIRECTION} from './scenic-composition.js';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const cell=8;
-const lights={sunset:[-.833,.408,.372],moonlight:MOON_DIRECTION};
+const lights={sunset:SUN_DIRECTION,moonlight:MOON_DIRECTION};
 export function bakeUnderstoryContact(combined,terrain,understory){
  const bins=new Map();
  for(const s of understory.sites){
@@ -17,7 +18,7 @@ export function bakeUnderstoryContact(combined,terrain,understory){
  const p=terrain.position;
  for(let i=0;i<p.length;i+=3){
   const x=p[i],y=p[i+1],z=p[i+2],r=Math.hypot(x,z);
-  if(y<=.15||r<80)continue;
+  if(y<=.15||r<64)continue;
   const ix=Math.floor(x/cell),iz=Math.floor(z/cell);
   // Increase the footprint by the local terrain vertex spacing, not screen size.
   const width=.65+Math.min(2.1,r*.0045);

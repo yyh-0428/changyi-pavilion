@@ -1,3 +1,5 @@
+import {gardenMasonry} from './threshold.js';
+import {addCourtScreens} from './court-screen.js';
 import * as THREE from 'three';
 import { beveledBoxGeometry } from './architecture-geometry.js';
 import { createSurface } from './surface-materials.js';
@@ -62,7 +64,7 @@ export function moonBrickGeometry(start, end, { inner = 1.479, outer = 1.70, dep
 
 function shade(geometry, index, material, weather = true) {
   const { position: p, normal: n, uv } = geometry.attributes;
-  const color = new Float32Array(p.count * 3), variation = .88 + detailRandom(index, 101) * .12;
+  const color = new Float32Array(p.count * 3), variation = material.name.includes("青砖")?.65+detailRandom(index,101)*.34:.92+detailRandom(index,101)*.08;
   const warmth = (detailRandom(index, 105) - .5) * .045;
   for (let i = 0; i < p.count; i++) {
     const damp = weather ? (1 - THREE.MathUtils.smoothstep(p.getY(i), .02, .46)) * .12 : 0;
@@ -86,6 +88,7 @@ export function refineMoonGate({ gate, mats }) {
   const brickSurface = createSurface('gateBrick');
   const brick = new THREE.MeshStandardMaterial({ name: '月洞门·手作青砖', color: '#8b969b', ...brickSurface, normalScale: new THREE.Vector2(.55, .55), roughness: 1, vertexColors: true });
   const lime = new THREE.MeshStandardMaterial({ name: '月洞门·细砂灰泥', color: '#d6d6c8', ...createSurface('gateLime'), normalScale: new THREE.Vector2(.34, .34), roughness: 1, vertexColors: true });
+  gardenMasonry(lime);gardenMasonry(brick,true);
   const mortar = new THREE.MeshStandardMaterial({ name: '月洞门·灰缝', color: '#747971', ...brickSurface, normalScale: new THREE.Vector2(.26, .26), roughness: 1 });
   const add = (geometry, material, name) => {
     const mesh = new THREE.Mesh(geometry, material); mesh.name = name;
@@ -141,6 +144,7 @@ export function refineMoonGate({ gate, mats }) {
       petal.castShadow = true; petal.receiveShadow = true; gate.add(petal);
     }
   }
+  gate.userData.wings=addCourtScreens(gate,{brick,lime,mortar,uv:masonryUV});
   gate.userData.masonry = { ...MOON_GATE, wallBricks, jointDepth: .023, uvMetres: .32, twoSided: true };
   return { ringBricks: bricks, wallBricks, medallions: 4 };
 }

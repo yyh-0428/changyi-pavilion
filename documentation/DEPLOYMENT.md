@@ -1,49 +1,27 @@
-# GitHub Pages 统一发布指南（V42）
+# 长衣亭的 GitHub Pages 发布
 
-整个工程是一个仓库，一个 ZIP。`src/` 与 `public/` 是可维护的源码；`docs/` 是无需 npm 构建即可发布的静态网页；`documentation/` 保存技术记录。不要将整个压缩包上传成单个仓库文件，也不要再套一层父目录。
+[线上园林](https://yyh-0428.github.io/changyi-pavilion/) · [画面对照](https://yyh-0428.github.io/changyi-pavilion/compare/) · [发布文件](https://github.com/yyh-0428/changyi-pavilion/releases)
 
-## 推荐：默认分支 /docs（无需安装依赖）
+仓库从 `main` 分支的 `/docs` 发布。使用相对路径，站点包含 `.nojekyll`、字体许可和贴图署名。保留原来的 Pages 设置即可。仓库工作流负责测试、校验已提交的网站，并检查不同挂载路径下的构建。当前无需配置额外的部署变量。
 
-1. 备份原仓库，将解压后 `changyi-pavilion/` 内全部文件复制到仓库根目录，不覆盖 `.git/`；提交隐藏文件，包括 `.github/`、`.gitignore`、`.nvmrc`、`docs/.nojekyll`。
-2. 将旧 `docs/` 技术文档迁至 `documentation/` 或删除已确认冗余的旧文档，避免混入网站；停用仓库中其他旧部署工作流。新工作流未设置 `PAVILION_PAGES_MODE=actions` 时只执行 CI，不自动部署。
-3. 在 GitHub Settings → Pages → Build and deployment → Source 选择 **Deploy from a branch**。Branch 选默认分支（通常 main），Folder 选 **/docs**，保存。
-4. 提交并推送源码和 docs/。确认 Pages 部署成功，并打开设置页给出的实际网址。
+## 更新园林
 
-```bash
-git status
-git add -A
-git diff --cached --stat
-git commit -m "Release V42 - unified source and Pages site"
-git push origin main
-```
-
-默认分支不是 main 时替换分支名；不要强制推送。仓库名/域名变更时，运行资源地址不依赖仓库名，但请更新 `docs/index.html`、源码 `index.html` 的 `og:url` 与 `og:image`。
-
-本地预览现成静态网页（已安装 Node.js 即可，不需 npm ci）：
-
-```bash
+```sh
+npm ci
+npm test
+npm run update:pages
 npm run verify:pages
 npm run preview:pages
 ```
 
-继续开发时，在同一仓库执行：
+预览时检查首屏、月门、跟鱼、夜景、茶案、诗笺、保存画笺和对照页。结束预览后将源码与生成的 `docs/` 一起提交。GitHub Pages 部署完毕后核对线上 HTML 的 `pavilion-version`、入口脚本和实际场景。更换站点域名时同步修改入口元数据、README 及部署文档里的链接。
 
-```bash
-npm ci
-npm run dev
-npm test
-npm run update:pages
-npm run verify:pages
-```
+## 更新画面对照
 
-`update:pages` 以相对资源路径生成 dist，校验后替换 docs；保留许可证、署名和已有自定义域名 CNAME。可设置 `PAGES_BASE_URL` 更新分享元数据；重新生成后审查 Git diff 并提交源码和 docs/。技术文档不在替换目录内。若 npm 安装、测试或构建失败，不要手动删除测试或误覆盖可运行静态版。
+`docs/compare/` 是独立维护的静态栏目。默认入口为 `index.html`，历史页面使用 `v51-v52.html` 这样的文件名。各页的 `scenes` 数据记录场景名、说明及前后两张图片的相对路径。图片放入 `images/`，文件名取 WebP 内容 SHA-256 的前 20 位十六进制字符，重复内容共用一份。更新栏目时同步维护版本导航和返回园林的链接。
 
-## 可选：GitHub Actions 构建部署
+`npm run build:pages` 把对照页复制到 `dist/` 并检查文件。运行 `npm run update:pages` 时，项目会先校验临时构建，再替换发布目录。技术记录保存在 `documentation/`，避免混入网站。
 
-如希望每次推送由 CI 重新构建而不是手动同步 docs：在 Settings → Secrets and variables → Actions → Variables 创建仓库变量 `PAVILION_PAGES_MODE`，值设为 `actions`；在 Settings → Pages 将 Source 改为 **GitHub Actions**。新工作流只在该变量启用且推送默认分支时上传实际 Pages 构建。其他分支和 PR 只检查代码与构建路径。切回直接发布时移除该变量并重新选择默认分支 `/docs`。两种模式不要同时启用。
+## 交付文件
 
-## 验收边界
-
-本次合并使用原 V42 静态适配产物，未重新运行 Vite；原场景与 UI 保持不变。V42 的依赖型测试及真实线上部署仍待验证。实际静态文件与原始资源的校验、路径检查见 UNIFIED_RELEASE.md。上线后检查四联诗、十个视角、日夜、缩放、画质、保存图片和 GLB 导出，并确认控制台和 Network 无错误。公开发布前确认愿意公开题赠与原作者信息；不要提交账号令牌或凭据。
-
-官方文档：https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+`npm run build:gift` 生成离线网页。执行 `npm run export:model` 与 `npm run verify:export` 生成并检查 GLB。将成品与影片和礼物包一起放在对应的 GitHub Release。无需把影片、模型、试渲染图和中间帧提交到默认分支。

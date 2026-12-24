@@ -31,7 +31,9 @@ test('fish dorsal seam is smooth and the mouth has measurable recessed depth',()
 test('opaque skin and transparent fin groups cover all triangles without duplicates',()=>{
   const {material,finMaterial}=createFishMaterial();
   assert.equal(material.transparent,false);assert.equal(material.depthWrite,true);
-  assert.equal(finMaterial.transparent,true);assert.equal(finMaterial.depthWrite,false);
+  assert.equal(finMaterial.transparent,true);
+  // V51 uses fin depth when reconstructing the water column over the blended pixel.
+  assert.equal(finMaterial.depthWrite,true);
   assert.equal(finMaterial.side,THREE.DoubleSide);
   for(const detail of ['high','low']){
     const g=createFishGeometry(detail);assert.equal(g.groups.length,2);

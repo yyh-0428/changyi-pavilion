@@ -75,3 +75,34 @@ test('the real refraction camera includes fish while overview and reflection exc
     renderer.render(scene,camera);assert.equal(passes.at(-1).count,0,'fish are not drawn twice');
   } finally {school.dispose();}
 });
+
+test('a slow first GL submission does not time out a queued reply, but real stalls still recover', t=>{
+  let now=0,worker;
+  t.mock.method(performance,'now',()=>now);
+  setGlobal(t,'Worker',class {
+    constructor(){worker=this;}
+    postMessage(){}
+    terminate(){this.terminated=true;}
+  });
+  const camera=new THREE.PerspectiveCamera(),school=createFishSchool({count:24});
+  try{
+    school.update(0,camera);
+    assert.equal(school.waiting(),true);
+    school.duringRender(()=>{now+=12800;});
+    now+=16;
+    school.update(0,camera);
+    assert.ok(school.stats().worker);
+    worker.onmessage({data:{time:0,buffer:new Float32Array(24*12).buffer,stepMs:0,steps:0}});
+    assert.equal(school.waiting(),false);
+    school.update(1/30,camera);
+    assert.equal(school.waiting(),true);
+    now+=900;
+    assert.throws(()=>school.duringRender(()=>{now+=2800;throw Error('paused');}),/paused/);
+    now+=900;school.update(0,camera);
+    assert.ok(school.stats().worker);
+    now+=250;school.update(0,camera);
+    assert.ok(worker.terminated);
+    assert.equal(school.stats().worker,false);
+    assert.equal(school.waiting(),false);
+  }finally{school.dispose();}
+});

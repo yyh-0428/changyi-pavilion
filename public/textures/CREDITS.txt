@@ -1,19 +1,23 @@
-Water normal maps from the Three.js project examples (MIT license).
-https://threejs.org/examples/textures/water/Water_1_M_Normal.jpg
-https://threejs.org/examples/textures/water/Water_2_M_Normal.jpg
-https://github.com/mrdoob/three.js/blob/dev/LICENSE
+V54 water normals are generated at runtime from a seeded periodic wave spectrum
+in src/ripple-field.js. Volumetric cloud density and bank microrelief are also
+generated locally. No external cloud, turf or water image files are required.
 
 plaque-atlas.png: original lettering embedded in this project's changyi-pavilion.glb
 at commit f4d5d45, image 4 (1024 x 320), reused byte-for-byte under this project's MIT license.
 The glTF image orientation is retained. Load it with Texture.flipY = false.
 
-V6 original diffuse material sources, generated for this project with OpenAI's
-built-in image_gen tool on 2026-09-10 (1254 x 1254 RGB PNG):
-  timber-albedo-v6.png
-  peach-bark-albedo-v6.png
-  blue-clay-albedo-v6.png
-Exact prompts: documentation/MATERIAL_PROMPTS_V6.txt (source repository).
-These are generated material references, not measured scans. The application
-creates 512 x 512 palette-calibrated repeatable diffuse maps, high-pass
-microrelief normals and independent roughness data from these sources.
-Stone, plaster, sawn timber ends, cloth and lantern paper are procedural.
+V52 · Surface maps adapted from Poly Haven CC0 textures
+  wood     lacquered_cherry_wood, rosewood_veneer_02
+  bark     sakura_bark
+  facing   rock_surface, rock_boulder_dry
+  crag     rock_boulder_dry, rock_face_03
+The source pages are https://polyhaven.com/a/ followed by each asset ID.
+scripts/prepare-finishes.mjs blends the colour, OpenGL normal and roughness
+inputs into colour and packed detail maps. The final maps ship with the site.
+
+blue-clay.jpg is an optimized copy of the original generated material reference for this
+project. Glazed tiles retain the V6 colour source. Plaster, cut ends of beams,
+textiles, porcelain and lantern paper include procedural detail.
+
+Fonts in public/fonts are subsets of Ma Shan Zheng (brush), Noto Serif SC
+(song), and LXGW WenKai (letter). Their SIL OFL notices accompany the fonts.

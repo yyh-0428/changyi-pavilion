@@ -1,17 +1,19 @@
+import {verifyComparisons} from './compare-pages.mjs';
 import assert from 'node:assert/strict';
 import {readFile,readdir,stat,realpath} from 'node:fs/promises';
 import {resolve,relative,dirname,join,extname,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {normalizeBase,baseFromEntry} from './pages-path.mjs';
 
-const requiredTextures=['plaque-atlas.png','timber-albedo-v6.png','peach-bark-albedo-v6.png','blue-clay-albedo-v6.png','water-normal-1.jpg','water-normal-2.jpg'];
+import {SURFACE_ASSETS} from '../src/material-assets.js';
+const requiredTextures=['plaque-atlas.png',...Object.values(SURFACE_ASSETS)];
 const requiredPublic=['pavilion-cover.jpg','seal.svg',...requiredTextures.map(n=>`textures/${n}`),'textures/CREDITS.txt'];
 const isExternal=s=>/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(s);
 export async function verifyBuild(directory='dist',{expectedBase,requireNoJekyll=false}={}) {
   const root=await realpath(resolve(directory)),index=join(root,'index.html');
   const html=await readFile(index,'utf8');
   const version=html.match(/name="pavilion-version"\s+content="(\d+)"/)?.[1];
-  assert.equal(version,'41','Unexpected runtime version');
+  assert.equal(version,'56','Unexpected runtime version');
   const entries=[...html.matchAll(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(entries.length,1,'Expected exactly one module entry');
   const base=baseFromEntry(entries[0]);
@@ -55,7 +57,9 @@ export async function verifyBuild(directory='dist',{expectedBase,requireNoJekyll
   const assets=await readdir(join(root,'assets'));assert.ok(assets.some(n=>/^fish-worker-.*\.js$/.test(n)),'Missing compiled fish worker');assert.ok(assets.some(n=>/\.css$/.test(n)),'Missing compiled CSS');
   for(const path of requiredPublic)await requireFile(join(root,path));
   if(requireNoJekyll)assert.ok((await stat(join(root,'.nojekyll'))).isFile(),'Missing .nojekyll');
-  return {base,entry:entries[0],checkedFiles:checked.size,version:Number(version)};
+  const result={base,entry:entries[0],checkedFiles:checked.size,version:Number(version)};
+  if(requireNoJekyll&&html.includes('id="experience"'))result.comparisons=await verifyComparisons(join(root,'compare'));
+  return result;
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const args=process.argv.slice(2);const dir=args.find(a=>!a.startsWith('--'))??'dist';

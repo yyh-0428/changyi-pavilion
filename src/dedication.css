@@ -1,0 +1,333 @@
+@font-face{font-family:"Pavilion Brush";src:url("/fonts/brush.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Pavilion Song";src:url("/fonts/song.woff2") format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Pavilion Letter";src:url("/fonts/letter.woff2") format("woff2");font-weight:400;font-display:swap}
+/* The real garden is also the loading cover. Keep the original controls
+   and the poem reachable before the WebGL materials have finished compiling. */
+#experience {
+  --parchment: 253,246,232;
+  --rail: 250,247,236;
+  font-family:"Pavilion Song","Songti SC","STSong","Noto Serif CJK SC",serif;
+  --muted:#41584f; --accent:#934031;
+  --glass-panel:rgba(254,249,235,.85);
+  --glass:rgba(var(--rail),.72);
+}
+#experience[data-theme="moonlight"] {
+  --parchment: 15,30,42;
+  --rail: 17,32,43;
+  --muted:#d8e6e5; --accent:#f1c198;
+  --glass-panel:rgba(28,46,58,.83); --glass:rgba(var(--rail),.75);
+}
+#experience:not(.ready) .scene-controls,
+#experience:not(.ready) .view-shortcuts {visibility:hidden}
+#scene canvas { opacity:0; transition:opacity .95s; }
+.ready #scene canvas {opacity:1}
+#loading {
+  pointer-events:none; background:none; inset:auto auto 10% 7%;
+  color:var(--ink); align-items:flex-start; gap:10px; letter-spacing:.16em;
+}
+#loading .loading-line {width:150px;height:2px}
+#loading .loading-mark {display:none}
+#experience:not(.ready) #scene::before {
+  background:linear-gradient(90deg,rgba(var(--parchment),.15),transparent 70%);
+}
+[data-theme="sunset"] .night-line,[data-theme="moonlight"] .day-line{display:none}
+/* A small handscroll signature for the east bank. Let orbiting and zooming
+   reveal the whole bank without any caption attached to the geometry. */
+.peak-note {
+  position:absolute; z-index:1; pointer-events:none; left:5.7%; top:27%;
+  display:flex; flex-direction:row-reverse; gap:14px;
+  color:#fff7e5; text-shadow:0 1px 9px #182614b0;
+  transition:opacity .5s ease; opacity:0;visibility:hidden;
+}
+.peak-note::before{
+  content:"";position:absolute;z-index:-1;inset:-87px -96px -75px -119px;
+  background:radial-gradient(ellipse closest-side,rgba(19,35,30,.64),rgba(19,35,30,.42) 49%,transparent);
+}
+.peak-note strong,.peak-note span{writing-mode:vertical-rl;letter-spacing:.19em;font-weight:400}
+.peak-note strong{font-size:32px;line-height:1.12}
+.peak-note span{font-size:15px;line-height:1.26;margin-top:5px}
+.peak-note b{
+  position:absolute; top:132px; right:5px; writing-mode:vertical-rl; white-space:nowrap;
+  border:1px solid #ffd8b2; outline:2px solid #9a4937;
+  font-size:14px;font-weight:400;line-height:1.35;letter-spacing:.07em;
+  background:#9a4937;color:#ffe4be;padding:4px 2px;text-shadow:none;
+}
+#experience.ready[data-view="rockery"]:not([data-free="true"]) .peak-note {
+  opacity:1; visibility:visible; transition:opacity .82s .48s;
+}
+
+/* Make the upper-left inscription part of the sky. The negative space
+   on the left and the reflected foreground both belong to the scene. */
+#experience .masthead{top:max(19px,env(safe-area-inset-top));transition:opacity .4s}
+#experience[data-view] .masthead::before{
+  content:"";position:absolute;z-index:-1;inset:-60px -11vw -56px;pointer-events:none;
+  background:linear-gradient(#11211fa8,rgba(12,21,20,.41) 44%,transparent);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+#experience[data-view="overview"][data-theme="sunset"]:not([data-free="true"]) .masthead::before{
+  background:linear-gradient(rgba(255,245,231,.72),rgba(255,245,231,.32) 55%,transparent);
+}
+#experience:not([data-view="overview"]) .masthead,#experience[data-free="true"] .masthead{
+  color:#fff7e5;--accent:#ffcb9c;text-shadow:0 1px 6px #2219107a;
+}
+.masthead .text-action{border-bottom-color:transparent;letter-spacing:.12em;text-shadow:inherit}
+.masthead .text-action[aria-pressed="true"],.masthead .text-action:hover{border-color:var(--accent)}
+.masthead .signature{font-size:15px;white-space:nowrap}
+.to-yiting{letter-spacing:.17em}
+.signature .seal{font-size:20px;width:29px;height:35px;background:#9c4739;border-color:#b86554;box-shadow:inset 0 0 0 2px #9c4739,inset 0 0 0 3px #f5d1b9a8}
+#experience .inscription{
+  display:flex;flex-direction:row-reverse;align-items:flex-start;gap:clamp(9px,1vw,16px);
+  top:max(80px,14dvh);left:6.25%;width:max-content;
+  color:#253930;text-shadow:0 1px 5px rgba(255,248,231,.7);
+}
+#experience .inscription::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:-35% -62% -35% -95%;
+  background:radial-gradient(ellipse closest-side at 56% 49%,rgba(var(--parchment),.77) 13%,rgba(var(--parchment),.55) 48%,transparent 100%);
+}
+#experience[data-theme="moonlight"]:not(.fallback) .inscription{color:#fff3d7;text-shadow:0 2px 8px #101e27}
+#experience[data-theme="moonlight"] .inscription::before{opacity:.6}
+#experience[data-free="true"] .inscription{opacity:0;visibility:hidden}
+.inscription h1,.inscription .scene-verse,.inscription-foot span{writing-mode:vertical-rl;white-space:nowrap}
+.inscription h1{
+  font:400 clamp(50px,min(6.15vw,9.1dvh),96px)/1.08 "Pavilion Brush","STKaiti","Kaiti SC",KaiTi,"Songti SC",serif;
+  letter-spacing:.13em;margin:0;
+}
+.inscription .scene-verse{
+  margin:.22em 0 0;letter-spacing:.15em;line-height:1.96;
+  font-size:clamp(14px,min(1.4vw,2.3dvh),21px);
+}
+.inscription .inscription-foot{align-self:flex-end;display:flex;margin:0 0 .68em;line-height:1.13}
+.inscription-foot span{
+  background:#a24030;color:#ffebd5;border:1px solid #ffdbbc;outline:2px solid #a24030;
+  padding:.16em .11em;white-space:nowrap;
+  text-shadow:none;font-size:clamp(11px,1.01vw,16px);
+}
+/* A transparent foreground and a single rail of controls over the water. */
+#experience .scene-controls{
+  --ink:#fff8e9;--muted:#f1efe2;--line:#fff8e453;--paper:#20312e;--accent:#ffd59e;
+  min-height:44px;bottom:max(14px,env(safe-area-inset-bottom));padding-top:0;
+  border-top:none;color:var(--ink);transition:opacity .4s;align-items:center;
+}
+#experience .scene-controls::before{
+  background:linear-gradient(transparent,rgba(13,24,24,.41) 47%,rgba(10,20,19,.77));
+  inset:-69px -11vw -34px;backdrop-filter:none;pointer-events:none;
+}
+#view-menu,#download-menu{
+  background:rgba(21,37,36,.81);border-color:#f5ecd53d;border-radius:5px;
+  max-height:min(calc(100dvh - 144px),554px);scrollbar-width:thin;
+}
+#view-menu button,#download-menu button{color:var(--ink)}
+#view-menu button[aria-checked="true"]{color:var(--accent);background:#ffffff14}
+#walk,#restore{display:flex;align-items:center;border:0;gap:8px;color:inherit;background:transparent;padding:0;min-height:44px}
+#walk span{font-size:14px;letter-spacing:.12em}
+#walk svg{width:29px;height:29px;padding:6px 6px 6px 7px;border-radius:50%;border:1px solid #fff6}
+#walk:hover,#walk[aria-pressed="true"]{color:var(--accent)}
+#walk[aria-pressed="true"] svg:first-child,#walk[aria-pressed="false"] svg:nth-child(2),
+#walk-count:empty,.walking .quality-rule,.walking #quality-select{display:none}
+#view-name{letter-spacing:.14em}
+#walk-count{color:#f4d0a0;font:12px Georgia,serif;letter-spacing:.05em}
+#passing{position:absolute;inset:0;background:#172626;pointer-events:none;opacity:0;transition:opacity .39s;z-index:2}
+.passing #passing{opacity:1}
+#experience.quiet :is(.scene-controls,.masthead,.peak-note,.inscription){opacity:0!important;visibility:hidden!important;pointer-events:none}
+#restore{
+  z-index:5;position:absolute;right:20px;top:max(12px,env(safe-area-inset-top));color:#fff;
+  font-size:12px;opacity:.34;text-shadow:0 1px 3px #14241c;transition:opacity .3s;
+}
+#restore svg{filter:drop-shadow(0 1px 2px #132d23)}
+#restore:hover,#restore:focus-visible{opacity:1}
+@media(max-width:950px){
+ .scene-controls{inset-inline:18px;gap:6px}
+ .scene-controls .icon-button{width:40px;flex-basis:40px}
+ .light-switch{gap:13px}
+}
+@media(max-width:760px){
+ #experience .masthead{top:max(13px,env(safe-area-inset-top));inset-inline:17px;gap:6px}
+ .masthead .signature{gap:7px;font-size:13px}
+ .signature .seal{height:30px;width:25px;font-size:17px}
+ .to-yiting{letter-spacing:.08em}
+ .header-right,.view-shortcuts{gap:7px}
+ .masthead .text-action{min-width:31px;letter-spacing:.04em}
+ #experience .inscription{left:6%;top:max(70px,11.8dvh);gap:7px}
+ .inscription h1{font-size:clamp(37px,min(11.5vw,6.4dvh),56px)}
+ .inscription .scene-verse{font-size:clamp(12px,min(3.2vw,2dvh),16px);line-height:1.88}
+ .inscription-foot span{font-size:10px}
+ #experience[data-theme="sunset"][data-view="overview"] .inscription::before{opacity:.21}
+ #experience .scene-controls{inset-inline:16px;bottom:max(9px,env(safe-area-inset-bottom));row-gap:0}
+ .scene-controls .icon-button{width:clamp(36px,10.8vw,44px);flex-basis:clamp(36px,10.8vw,44px)}
+ .scene-controls .scene-caption{font-size:12px;gap:9px;text-shadow:0 1px 4px #121e18}
+ #walk span{font-size:13px}
+ #walk svg{width:25px;height:25px;padding:5px}
+ #quality-select{margin-left:auto}
+ .quality-rule{display:none}
+ #experience .scene-controls::before{inset:-45px -12vw -34px}
+ #experience #view-menu{right:-40px}
+ #loading{bottom:11%;left:25px}
+ .peak-note{top:14%;left:7%;gap:8px}
+ .peak-note strong{font-size:25px}
+ .peak-note span{font-size:12px}
+ .peak-note b{top:98px;right:3px;font-size:11px}
+}
+@media(max-width:394px){
+ .masthead .text-action svg{display:none}
+ .view-shortcuts,.header-right{gap:4px}
+ .signature .to-yiting{letter-spacing:0}
+ #experience .masthead,#experience .scene-controls{inset-inline:12px}
+}
+@media(max-width:350px){
+ .masthead .text-action{min-width:28px}
+ .scene-controls .icon-button{width:35px;flex-basis:35px}
+ .light-switch{gap:6px}
+}
+@media(max-height:500px){
+ #experience .masthead{top:max(5px,env(safe-area-inset-top))}
+ #experience .inscription{top:64px;left:5%;gap:7px}
+ .inscription h1{font-size:32px}
+ .inscription .scene-verse{font-size:11px}
+ #experience .scene-controls{bottom:5px;min-height:44px;row-gap:0}
+ .peak-note{top:21%;gap:8px}
+ .peak-note strong{font-size:23px}
+ .peak-note span{font-size:13px}
+ .peak-note b{top:94px;right:3px;font-size:11px}
+}
+@media(max-height:500px) and (min-width:620px){
+ #experience .scene-controls{grid-template-columns:1fr auto 1fr}
+ .scene-caption{grid-column:1;align-self:center}
+ #quality-select,.quality-rule{display:none}
+}
+@media(max-width:520px) and (min-height:501px) {
+ #experience[data-view="starlight"] .inscription{top:21.6dvh}
+}
+
+/* The photographer can stop tracking with a drag and resume explicitly. */
+.koi-switch{display:none}
+#experience.ready[data-view="koi"]:not(.quiet):not(.walking) .koi-switch{
+  display:flex;align-items:center;gap:10px;position:absolute;z-index:3;
+  left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  white-space:nowrap
+}
+.koi-switch button{
+  border:1px solid #fff1c450;color:#fff7e4;background:#122e2cbe;
+  font-size:14px;letter-spacing:.08em;padding:10px 17px;line-height:1.5;min-height:44px;
+  border-radius:40px;box-shadow:0 5px 20px #001d1820
+}
+.koi-switch button:hover{background:#163d3c}
+.koi-switch button span:last-child{padding-left:6px}
+#koi-name{display:inline-block;padding-right:12px;margin-right:12px;border-right:1px solid #ffe6ba50;color:#ffd3a2}
+#koi-return{display:none}
+#experience[data-free="true"] #koi-return{display:block}
+#experience[data-free="true"] #koi-name{display:none}
+@media(max-width:760px){#experience.ready[data-view="koi"] .koi-switch{bottom:calc(125px + env(safe-area-inset-bottom))}}
+@media(max-height:490px){#experience.ready[data-view="koi"] .koi-switch{bottom:calc(65px + env(safe-area-inset-bottom))}}
+
+/* A single lacquer seal and a brush title frame the view. The small note
+   follows the paper mesh. Only its invitation is outside the sheet. */
+#experience .scene-controls{text-shadow:0 1px 5px #101b1be6}
+.scene-controls .icon-button svg,.scene-controls .light-option svg{filter:drop-shadow(0 1px 3px #11231ea6)}
+.scene-controls .tool-menu{text-shadow:none}
+.inscription-foot span,.signature .seal,.letter-seal,.poem-signature .tiny-seal{
+  font-family:"Pavilion Brush","Kaiti SC",serif;
+}
+.inscription-foot span{font-size:clamp(14px,1.25vw,20px);letter-spacing:.04em;line-height:1.09}
+.signature .seal{font-size:23px}
+.peak-note strong{font-family:"Pavilion Brush","STKaiti",serif;font-size:39px}
+#experience .scene-verse{font-weight:450;line-height:2.03;letter-spacing:.18em}
+#experience:not(.ready) #loading{
+  color:#fff8e6;letter-spacing:.16em;text-shadow:0 1px 5px #131c18,0 0 12px #181f197d;
+}
+#loading .loading-line{height:1px;background:#fff7}
+#loading .loading-line::after{background:#fff7d3}
+#experience:not(.ready) #scene::after{
+  content:"";pointer-events:none;position:absolute;inset:62% 0 0;
+  background:linear-gradient(transparent,rgba(13,27,24,.56));
+}
+#experience .poem-header{font-size:20px;letter-spacing:.12em}
+#poem-dialog{
+  border:1px solid #faf1cf66;box-shadow:0 18px 65px #11221f26,inset 0 0 0 5px #fdf8ea10;
+  border-radius:4px;backdrop-filter:blur(19px);-webkit-backdrop-filter:blur(19px);
+}
+.couplet .verse-index{font-size:12px}
+.couplet{letter-spacing:.08em;line-height:1.89}
+.couplet span:last-child{letter-spacing:.07em}
+button.couplet[aria-pressed="true"] .verse-index{
+  background:#984637;color:#fff0d7;border:1px solid #fff3d9;outline:1px solid #984637;
+}
+.couplet .verse-index{width:19px;line-height:21px;text-align:center}
+#open-letter,#letter-sunset{
+  display:inline-flex;align-items:center;gap:10px;background:none;border:0;
+  min-height:44px;letter-spacing:.12em;color:inherit;font-size:14px;padding:0;
+}
+#open-letter svg{width:17px}
+#open-letter:hover{color:var(--accent)}
+.poem-signature{padding-top:12px}
+#tea-note{
+  position:absolute;z-index:2;transform:translate(-50%,-50%);background:none;
+  border:0;cursor:zoom-in;
+}
+#experience:is(.quiet,.walking,.fallback) #tea-note,#experience[data-free=true] #tea-note{display:none}
+#tea-note span{
+  position:absolute;top:100%;left:50%;transform:translate(-50%,0);
+  display:flex;align-items:center;gap:9px;min-height:40px;padding:0 10px;color:#ffefcc;
+  font-size:14px;letter-spacing:.16em;white-space:nowrap;
+  text-shadow:0 1px 4px #100c06,0 0 10px #100c06;
+}
+#tea-note span::before,#tea-note span::after{content:"";width:14px;height:1px;background:currentColor;opacity:.73}
+#tea-note:hover span,#tea-note:focus-visible span{color:white}
+#letter{
+  width:min(462px,calc(100vw - 34px));max-width:none;max-height:calc(100dvh - 36px);
+  padding:0;border:0;border-radius:2px;overflow-y:auto;overscroll-behavior:contain;
+  color:#2d413b;background:#f8efdc;box-shadow:0 24px 100px #08181455;
+}
+#letter::backdrop{background:rgba(15,30,24,.31);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#letter[open]{animation:unfold .42s cubic-bezier(.14,.72,.26,1)}
+@keyframes unfold{from{opacity:0;transform:translateY(10px) rotate(-1deg)}to{opacity:1;transform:none}}
+.stationery{
+  position:relative;margin:10px;padding:44px clamp(21px,6vw,50px) 22px;
+  border:1px solid #aa795242;outline:1px solid #aa795254;outline-offset:3px;
+  background:radial-gradient(ellipse farthest-corner at top right,#ffe2cf61,transparent 62%),
+    repeating-linear-gradient(0deg,#ae78400a 0,transparent 1px,transparent 4px),
+    linear-gradient(91deg,transparent 47%,#765d4410 50%,#ffffff4a 50.4%,transparent 53%);
+}
+.stationery h2,.stationery p{position:relative;margin:0;font:400 clamp(18px,4.6vw,22px)/1.86 "Pavilion Letter","STKaiti","Kaiti SC",serif}
+.stationery h2{font-size:29px;margin-bottom:17px;letter-spacing:.08em}
+.stationery p+p{margin-top:17px}
+.stationery footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:10px 0 23px;font:25px "Pavilion Brush",serif}
+.letter-seal{line-height:1.05;text-align:center;background:#9d4334;color:#ffebcb;border:1px solid #fce3be;outline:1px solid #a03929;font-size:15px;padding:3px}
+.letter-art{position:absolute;right:45px;top:19px;width:96px;opacity:.86;transform:scaleX(-1) rotate(6deg);pointer-events:none}
+.letter-art canvas{display:block;width:100%;height:auto}
+#close-letter{position:absolute;top:4px;right:4px;z-index:1;color:#5d5144}
+#letter-sunset{color:#8a3d2c;margin:auto;display:flex;border-top:1px solid #9b663341;justify-content:center;width:100%;padding-top:11px}
+#letter-sunset:hover{color:#6e2616}
+@media(max-width:760px){
+  .peak-note strong{font-size:30px}
+  .inscription-foot span{font-size:12px}
+  #experience .scene-verse{font-size:clamp(13px,3.6vw,16px)}
+  .signature .seal{font-size:19px}
+  #tea-note span{font-size:13px;top:87%}
+  .poem-signature{padding-top:8px}
+}
+@media(max-height:705px){
+  .stationery{padding-block:22px 9px}
+  .stationery h2{font-size:25px;margin-bottom:8px}
+  .stationery p{font-size:17px;line-height:1.65}
+  .stationery p+p{margin-top:12px}
+  .stationery footer{padding-block:7px 12px}
+  .letter-art{width:59px;top:9px}
+}
+@media(max-width:350px){.stationery p{font-size:16px}}
+@media(max-height:500px){
+  .inscription-foot span{font-size:11px}
+  #experience .scene-verse{font-size:11px}
+  #experience .inscription h1{font-size:33px}
+  .peak-note strong{font-size:23px}
+}
+/* Retain the recipients' names over both the dark willow and the bright sky. */
+#experience[data-theme="sunset"][data-view="overview"]:not([data-free="true"]) .masthead .signature{
+  color:#283932;
+  text-shadow:0 1px 3px #ffefd6,0 0 10px #fff1d6;
+}
+#experience .masthead .signature .seal{text-shadow:none}
+@media(min-width:1100px){
+ #experience .inscription{top:12dvh;left:6.6vw}
+ .inscription h1{font-size:clamp(60px,min(5.52vw,8.53dvh),92px)}
+ .inscription .scene-verse{font-size:clamp(16px,min(1.37vw,2.19dvh),22px)}
+}

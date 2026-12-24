@@ -1,3 +1,4 @@
+import {SUN_DIRECTION,SUN_GLSL} from './scenic-composition.js';
 // Artistic atmospheric transport in linear scene radiance. The near-ground
 // aerosol layer decays with height; the uniform term represents higher air.
 // These are calibrated scene parameters, not measured atmospheric properties.
@@ -8,7 +9,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 export const AIR_PRESETS=Object.freeze({
-  sunset:Object.freeze({base:.00135,ground:.00155,height:26,air:[.270,.350,.405],warm:[.105,.051,.010],light:[-.833,.408,.372]}),
+  sunset:Object.freeze({base:.00135,ground:.00155,height:26,air:[.270,.350,.405],warm:[.105,.051,.010],light:SUN_DIRECTION}),
   moonlight:Object.freeze({base:.0014,ground:.00145,height:26,air:[.020,.034,.052],warm:[.010,.015,.022],light:[-.445,.199,-.873]}),
 });
 function meanDensity(a,b,scale){
@@ -57,7 +58,7 @@ vec4 landscapeAir(vec3 point,vec3 eye,float night){
   if(h0<0.&&h1>0.)mean=(b*landscapeMeanDensity(b,0.,26.)+a*landscapeMeanDensity(0.,a,26.))/max(a+b,1e-6);
   else mean=landscapeMeanDensity(b,a,26.);
   float t=exp(-max(0.,d-48.)*(mix(.00135,.0014,night)+mix(.00155,.00145,night)*mean)*smoothstep(0.,2.4,h1));
-  vec3 light=mix(vec3(-.833,.408,.372),vec3(-.445,.199,-.873),night);
+  vec3 light=mix(${SUN_GLSL},vec3(-.445,.199,-.873),night);
   float mu=clamp(dot(ray,light)/max(d,1e-6),0.,1.);
   vec3 air=mix(vec3(.270,.350,.405),vec3(.020,.034,.052),night)+mix(vec3(.105,.051,.010),vec3(.010,.015,.022),night)*pow(mu,6.);
   return vec4(air*(1.-t),t);

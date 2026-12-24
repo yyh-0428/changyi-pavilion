@@ -1,8 +1,8 @@
 // Independent pixel budgets and stable frame-time governor. No geometry is removed.
 export const QUALITY = Object.freeze({
-  low: Object.freeze({ label:'流畅', dpr:1, pixels:900000, shadow:1024, reflection:.48, refraction:.62, waterMax:768, reflectionHz:8, refractionHz:18, wakeHz:15, shadowHz:3, grassNear:9, grassFar:20, reflectionTaps:1 }),
-  balanced: Object.freeze({ label:'均衡', dpr:1.35, pixels:1800000, shadow:1536, reflection:.64, refraction:.76, waterMax:1280, reflectionHz:12, refractionHz:30, wakeHz:20, shadowHz:5, grassNear:15, grassFar:32, reflectionTaps:3 }),
-  high: Object.freeze({ label:'精细', dpr:2, pixels:3700000, shadow:3072, reflection:.85, refraction:1, waterMax:2048, reflectionHz:24, refractionHz:60, wakeHz:24, shadowHz:10, grassNear:26, grassFar:48, reflectionTaps:5 }),
+  low: Object.freeze({ label:'流畅', dpr:1.65, pixels:1536000, shadow:1024, reflection:.58, refraction:.72, waterMax:768, reflectionHz:8, refractionHz:18, wakeHz:15, shadowHz:3, nearBlades:2.9, grassNear:9, grassFar:20, reflectionTaps:1 }),
+  balanced: Object.freeze({ label:'均衡', dpr:1.8, pixels:2520000, shadow:1536, reflection:.60, refraction:.74, waterMax:1280, reflectionHz:12, refractionHz:30, wakeHz:20, shadowHz:5, nearBlades:4.6, grassNear:15, grassFar:32, reflectionTaps:3 }),
+  high: Object.freeze({ label:'精细', dpr:2, pixels:4800000, shadow:3072, reflection:.85, refraction:1, waterMax:2048, reflectionHz:24, refractionHz:60, wakeHz:24, shadowHz:10, nearBlades:6.9, grassNear:26, grassFar:48, reflectionTaps:5 }),
 });
 export function pixelRatio(width,height,dpr,profile){return Math.min(Math.max(.1,dpr),profile.dpr,Math.sqrt(profile.pixels/Math.max(1,width*height)));}
 export function targetSize(width,height,ratio,scale,maxSide){

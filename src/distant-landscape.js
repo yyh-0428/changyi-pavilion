@@ -1,3 +1,4 @@
+import {SUN_DIRECTION} from './scenic-composition.js';
 import { MOON_DIRECTION } from './scenic-composition.js';
 // World-space mountain terrain, not horizon cards. Irregular overlapping massifs
 // form a continuous drainage surface with saddles, branching spurs and valleys.
@@ -95,7 +96,7 @@ export function makeDistantLandscape(){
 }
 const palette={sunset:{near:[.066,.102,.049]},moonlight:{near:[.010,.019,.017]}};
 const legacyPalette={sunset:{near:[.070,.125,.077],far:[.29,.39,.43],mist:[.24,.34,.35]},moonlight:{near:[.010,.025,.024],far:[.034,.062,.093],mist:[.025,.048,.063]}};
-const lights={sunset:[-47,23,21],moonlight:MOON_DIRECTION};
+const lights={sunset:SUN_DIRECTION,moonlight:MOON_DIRECTION};
 const unitLights=Object.fromEntries(Object.entries(lights).map(([key,v])=>[key,v.map(x=>x/Math.hypot(...v))]));
 export function terrainLightVisibility(x,y,z,sun,data){
   const horizontal=Math.hypot(sun[0],sun[2]);let horizon=0;
@@ -205,8 +206,11 @@ export function makeForestGeometry(data,sites=forestSites(data),{withSprigs=fals
       const tint=wood?.38+.72*Math.max(0,nd)*(.15+.85*visibility)+shade:
         .48+.43*Math.max(0,(nd+.18)/1.18)*(.10+.90*visibility)+.13*Math.max(0,vertical)+shade*.72;
       const base=wood?(night?[.027,.023,.019]:[.115,.084,.049]):(night?(s.pine?[.008,.016,.016]:[.011,.020,.014]):s.pine?[.046,.083,.043]:[.075,.119,.053]);
+      // Amber light through the crown fringe. Use the sampled line to
+      // the sun so terrain-shadowed trees retain their cooler shaded hue.
+      const tip=wood||night?0:.045*visibility*Math.max(0,vertical+.12)*(.42+.58*patch);
       const spectral=night?[.91,1.03,1.10]:[1.10,1.0,.87];
-      for(let k=0;k<3;k++){const pigment=wood?1:(k===0?.89+.28*patch:k===2?1.13-.23*patch:1);out.push(base[k]*Math.max(.15,tint)*variation*spectral[k]*pigment);}
+      for(let k=0;k<3;k++){const pigment=wood?1:(k===0?.89+.28*patch:k===2?1.13-.23*patch:1);out.push(base[k]*Math.max(.15,tint)*variation*spectral[k]*pigment+tip*(k===0?1:k===1?.82:.29));}
     }return id;
   }
   function branch(s,from,to,r0,r1,sides){
@@ -225,9 +229,9 @@ export function makeForestGeometry(data,sites=forestSites(data),{withSprigs=fals
     const bottom=vertex(s,cx,cy-ry,cz,false,phase,-1,-.15);
     for(let j=0;j<levels.length;j++)for(let k=0;k<sides;k++){
       const a=phase+TAU*k/sides+j*.075,[height,scale]=levels[j];
-      const bulge=1+(rich?.16:.10)*Math.cos(3*a+phase*.7)+(rich?.10:.055)*Math.sin(5*a-s.seed*19)+.10*(hash(k+phase*10,s.seed*29)-.5);
+      const bulge=1+(rich?.19:.15)*Math.cos(3*a+phase*.7)+(rich?.10:.055)*Math.sin(5*a-s.seed*19)+.10*(hash(k+phase*10,s.seed*29)-.5);
       const drift=.10*height,rad=scale*bulge;
-      const lift=.07*Math.cos(2*a+phase)*Math.sin(Math.PI*(j+1)/(levels.length+1));
+      const lift=.135*Math.cos(2*a+phase)*Math.sin(Math.PI*(j+1)/(levels.length+1));
       // Approximate ellipsoid normal in world space for coherent baked light.
       const nx=Math.cos(a)*scale/Math.max(rx,.01),ny=height/Math.max(ry,.01),nz=Math.sin(a)*scale/Math.max(rz,.01),nl=Math.hypot(nx,ny,nz);
       vertex(s,cx+rx*(Math.cos(a)*rad+drift*Math.cos(phase)),cy+ry*(height+lift),cz+rz*(Math.sin(a)*rad+drift*Math.sin(phase)),false,Math.atan2(nz,nx),ny/nl,(j/(levels.length-1)-.5)*.13+(bulge-1)*.24);
@@ -291,10 +295,15 @@ export function makeForestGeometry(data,sites=forestSites(data),{withSprigs=fals
       if(rich)curvedBranch(s,trunk,[h*.046,h*.032,h*.020,h*.007],woodSides);
       else branch(s,trunk[0],trunk[3],h*.041,h*.008,woodSides);
       const count=rich?5:r<152?4:3;
+      // Vary crown-base height and aspect by site without detaching a fork.
+      // The highest arrivals remain within the existing mature tree envelope.
+      const spreadScale=.89+.33*hash(seed*81,73);
+      const startLift=.085*(hash(seed*61,31)-.8);
       for(let j=0;j<count-1;j++){
         const a=phase+j*2.399+(hash(j+seed*73,19)-.5)*.45;
-        const level=s.pine?.46+j*.106:.51+j*.078;
-        const spread=h*(s.pine?.26-j*.022:.25-j*.012)*(.85+.25*hash(j+seed*31,17));
+        const level=(s.pine?.42+j*.115:.433+j*.103)
+          +startLift*(1-j*.19)+.034*(hash(seed*113,j)-.5);
+        const spread=h*spreadScale*(s.pine?.26-j*.022:.25-j*.012)*(.85+.25*hash(j+seed*31,17));
         const centre=trunkAt((h*level+.48)/(h*.87+.48));
         const bx=centre[0]+Math.cos(a)*spread,bz=centre[2]+Math.sin(a)*spread,cy=y+h*(level+.045);
         const joint=trunkAt((h*(level-.19)+.48)/(h*.87+.48));
@@ -302,7 +311,7 @@ export function makeForestGeometry(data,sites=forestSites(data),{withSprigs=fals
         if(rich)curvedBranch(s,[joint,elbow,end],[h*.018,h*.011,h*.0035],5);
         else branch(s,joint,end,h*.017,h*.004,3);
         const w=h*(s.pine?.24-j*.018:.25-j*.012)*(.86+.23*hash(j,seed*19));
-        const ry=h*(s.pine?.113:.181);
+        const ry=h*(s.pine?.10:.16)*(.82+.36*hash(j+7,seed*39));
         crown(s,bx,cy,bz,w*(rich?.83:1),ry,w*(rich?.68:.74+.20*hash(j+19,seed*41)),a,s.pine?.66:.75,leafSides,rich);
         if(rich){
           // Two branch-supported outward foliage tufts of unequal shape,

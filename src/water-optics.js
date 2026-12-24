@@ -4,8 +4,8 @@ export const WATER_LEVEL = -.15;
 export const LAKE_OPTICS = Object.freeze({
   ior: 1.333,
   absorption: Object.freeze([.43,.20,.13]),
-  scatterDay: Object.freeze([.036,.078,.067]),
-  scatterNight: Object.freeze([.015,.029,.030]),
+  scatterDay: Object.freeze([.022,.091,.085]),
+  scatterNight: Object.freeze([.014,.034,.043]),
   maxPath: 45,
 });
 export function waterFresnel(cosine,ior=LAKE_OPTICS.ior) {

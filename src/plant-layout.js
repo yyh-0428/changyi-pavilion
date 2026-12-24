@@ -180,7 +180,9 @@ export function createPeachPlan(site) {
       if(!twig)continue;twig.data.age=1;
       const rings=woodRings(twig.curve,twig.data),phase=organRange(0,TAU);
       // A whole spray opens together, with darker buds towards its tip.
-      const bloom=organRange(.52,.96),blush=organRange(.52,1.02);
+      const bloom=organRange(.52,.96);
+      const sunward=Math.min(1,Math.max(0,.48-.13*twig.at(.5)[0]+.1*(twig.at(.5)[1]-1.6)));
+      const blush=organRange(.61,.967)+.103*sunward;
       // Work in actual metres rather than a fixed number of flowers per twig.
       // Pick distinct mesh rings, with variable 25-40 mm internode targets.
       const num=Math.min(14,Math.max(3,Math.floor(twig.curve.length/organRange(.025,.040))));
@@ -209,7 +211,7 @@ export function createPeachPlan(site) {
             const fa=az+side*1.06,at=ringAttachment(rings,ring,fa);
             const axis=unit(add(add(at.radial,mul(at.tangent,organRange(-.08,.23))),[0,.11,0]));
             const r=ornamentRandom(),open=bloom-(n===num-1?.16:0),stage=r<open?0:r<open+(1-open)*.62?1:2;
-            ornament('flower',at,axis,organRange(.96,1.16),[1,blush*organRange(.94,1),(.82+.18*blush)*organRange(.97,1)],twig.id,ring,fa,stage,nodeId);
+            ornament('flower',at,axis,organRange(.96,1.16),[1,blush*organRange(.94,1),(.79+.24*blush)*organRange(.97,1)],twig.id,ring,fa,stage,nodeId);
           }
         }
       }

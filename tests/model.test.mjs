@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { groundPlan } from '../src/garden-sites.js';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { buildPavilion } from '../src/model.js';
@@ -125,7 +126,8 @@ test('craft details stay within a bounded budget without removing tiles or garde
   for (const key of Object.keys(baseline)) assert.ok(metrics[key] <= Math.ceil(baseline[key] * 1.05), `${key}: ${metrics[key]} exceeds V41 baseline + 5%`);
   const counts = model.root.userData.detailCounts;
   assert.equal(counts.roofTiles,9526);
-  const plans=PEACH_SITES.map(createPeachPlan);
+  const plans=PEACH_SITES.filter(s=>s.id!=='east').map(createPeachPlan);
+  assert.ok(counts.springTree.flowers>19000&&counts.springTree.twigs>1200);
   assert.equal(counts.branches,plans.reduce((sum,p)=>sum+p.branches.length,0));
   assert.equal(counts.leaves,plans.reduce((sum,p)=>sum+p.leaves.filter(o=>o.slot<3).length,0));
   assert.equal(counts.blossoms,plans.reduce((sum,p)=>sum+p.flowers.filter(o=>o.slot<2).length,0));
@@ -133,9 +135,9 @@ test('craft details stay within a bounded budget without removing tiles or garde
   assert.ok(counts.grass.island>5000 && counts.grass.arrival>45000);
   assert.equal(counts.grass.blades,(counts.grass.island+counts.grass.arrival)*6);
   const size = new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3());
-  // V18 deliberately extends the hidden bank foundation downward; the
-  // established horizontal outline remains identical.
-  assert.ok(Math.abs(size.x-27.85598373413086)<1e-5&&Math.abs(size.z-42.34136724472046)<1e-5);
+  // V51 bears singles and pairs on the eastern peach. Keep its outline
+  // and the original horizontal width of the bank deterministic.
+  assert.ok(Math.abs(size.x-27.85598373413086)<1e-5&&Math.abs(size.z-43.25480050450176)<1e-5,size.toArray().join(","));
   assert.ok(size.y>=9.490000247955322-1e-5&&size.y<14);
   model.root.traverse(object => {
     if (!object.userData.roofSpec) return;
@@ -241,9 +243,20 @@ test('grass roots follow real top surfaces and interior lawns have no large empt
     for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(const p of bins.get(`${ix+dx},${iz+dz}`)??[])best=Math.min(best,Math.hypot(x-p.x,z-p.z));
     return best;
   };
-  for(const [x0,x1,z0,z1] of [[-7,-3,19,26],[10,12,20,25],[4.3,5.4,-.8,.6]]) {
-    for(let x=x0;x<x1;x+=.073)for(let z=z0;z<z1;z+=.073)assert.ok(distance(x,z)<.12,`bare lawn at ${x}, ${z}`);
+  // Retain every previous sample and extend west of the new planted bed.
+  // The meadow sampler excludes scores above .91. Check both the open
+  // lawn and the exclusion instead of asking for grass inside limestone.
+  const cover=groundPlan([]);let openIsland=0,bed=0;
+  for(const [x0,x1,z0,z1] of [[-7,-3,19,26],[10,12,20,25],[4.3,5.4,-.8,.6],[4.3,5.4,-1.65,-.8]]) {
+    for(let x=x0;x<x1;x+=.073)for(let z=z0;z<z1;z+=.073){
+      if(z<8&&cover.sample(x,z)>.91){bed++;continue;}
+      if(z<8)openIsland++;
+      assert.ok(distance(x,z)<.12,`bare lawn at ${x}, ${z}`);
+    }
   }
+  assert.ok(openIsland>=320&&bed>0);
+  for(const {x,z} of points)if(x>4.3&&x<5.4&&z>-.8&&z<.6)
+    assert.ok(cover.sample(x,z)<.91001,'no turf planted inside the rock bed');
   for(let i=0;i<120;i++){
     const a=i/120*Math.PI*2;
     if(a>4.2 && a<4.9)continue; // bridge landing
@@ -293,4 +306,34 @@ test('V20 timber cut integration uses shared standard PBR materials and retains 
     const uv=o.geometry.attributes.uv;for(let i=0;i<uv.count;i++){assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1);assert.ok(uv.getY(i)>=0&&uv.getY(i)<=1);}
   }});
   assert.equal(triangles,stats.triangles);assert.equal(materials.size,stats.materials);
+});
+
+test('both court shrub clusters and the weeping willow export bounded pigments',()=>{
+  const counts=model.root.userData.detailCounts;
+  assert.equal(counts.court.screens,2);
+  assert.equal(counts.court.treads,4);
+  assert.equal(counts.courtPlants.tresses,216);
+  assert.ok(counts.courtPlants.lowest>.45);
+  let meshes=0,instances=0;
+  model.root.traverse(o=>{
+    if(!o.isInstancedMesh||o.material.name!=='庭院·透光叶簇')return;
+    meshes++;instances+=o.count;
+    const a=o.geometry.attributes.color;
+    for(let i=0;i<a.count;i++)for(const channel of [a.getX(i),a.getY(i),a.getZ(i)])
+      assert.ok(channel>=0&&channel<=1,o.name);
+  });
+  assert.equal(meshes,6);
+  assert.equal(instances,counts.courtPlants.tresses+counts.courtPlants.shrubSprays);
+});
+
+test('finished stair treads and seating stone bear on the walk without missing a riser',()=>{
+  const stones=[];
+  model.root.updateMatrixWorld(true);
+  model.root.traverse(o=>{if(o.isMesh&&['stone','stoneDark'].includes(o.material.name))stones.push(o);});
+  const hit=(x,z)=>new THREE.Raycaster(new THREE.Vector3(x,.85,z),new THREE.Vector3(0,-1,0)).intersectObjects(stones,false)[0].point.y;
+  for(let i=0;i<4;i++)for(const x of [-.75,0,.75])
+    assert.ok(Math.abs(hit(x,3.535+i*.416)-(.677-i*.15425))<.0001);
+  assert.ok(Math.abs(hit(0,4.997)-.060)<.0001);
+  const {x,z}=new THREE.Vector3(8.38,0,30.32).add(new THREE.Vector3(0,0,1).applyAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(1.08,5.92)));
+  assert.ok(Math.abs(hit(x,z)-.075)<.0001);
 });

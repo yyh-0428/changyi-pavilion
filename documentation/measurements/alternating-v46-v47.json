@@ -1,0 +1,504 @@
+{
+  "browser": "143.0.7499.0",
+  "versions": [
+    "46",
+    "47"
+  ],
+  "width": 960,
+  "height": 600,
+  "quality": "balanced",
+  "software": true,
+  "order": "AB, BA, repeated",
+  "frameStepMs": 50,
+  "gardenCameraMatched": true,
+  "fishPresetPerVersion": true,
+  "fishTarget": null,
+  "garden": {
+    "46": {
+      "moving": [
+        {
+          "camera": [
+            10.995101787118383,
+            6.799999999999999,
+            23.002967619950752
+          ],
+          "triangles": 4804401,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 6857.399999999907,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.99038066500755,
+            6.799999999999999,
+            23.005826067429748
+          ],
+          "triangles": 4804401,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 5445.299999999814,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.98425446264119,
+            6.799999999999999,
+            23.00953248354506
+          ],
+          "triangles": 4804401,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 8198.899999999907,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.976799492757552,
+            6.799999999999999,
+            23.014038630247676
+          ],
+          "triangles": 4804401,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 9660.400000000373,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.968087702023913,
+            6.799999999999998,
+            23.019298640219546
+          ],
+          "triangles": 4804401,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 7328.700000000186,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.958186934181597,
+            6.799999999999997,
+            23.0252689231944
+          ],
+          "triangles": 4805797,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 5311.0999999996275,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.947161176087315,
+            6.799999999999997,
+            23.031908073085237
+          ],
+          "triangles": 4805797,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 6057.800000000279,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.935070787868689,
+            6.799999999999997,
+            23.03917677637064
+          ],
+          "triangles": 4805797,
+          "calls": 437,
+          "water": 2,
+          "shadows": 1,
+          "ms": 6115.100000000093,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        }
+      ],
+      "medians": {
+        "ms": 6486.25,
+        "calls": 437.0,
+        "triangles": 4804401.0
+      }
+    },
+    "47": {
+      "moving": [
+        {
+          "camera": [
+            10.995101787118383,
+            6.799999999999999,
+            23.002967619950752
+          ],
+          "triangles": 4658442,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 6158.200000000186,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.99038066500755,
+            6.799999999999999,
+            23.005826067429748
+          ],
+          "triangles": 4658325,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 6021.5,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.98425446264119,
+            6.799999999999999,
+            23.00953248354506
+          ],
+          "triangles": 4657819,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 6627.699999999721,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.976799492757552,
+            6.799999999999999,
+            23.014038630247676
+          ],
+          "triangles": 4657910,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 6288.200000000186,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.968087702023913,
+            6.799999999999998,
+            23.019298640219546
+          ],
+          "triangles": 4657910,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 5196.899999999907,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.958186934181597,
+            6.799999999999997,
+            23.0252689231944
+          ],
+          "triangles": 4657753,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 5596.700000000186,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.947161176087315,
+            6.799999999999997,
+            23.031908073085237
+          ],
+          "triangles": 4658839,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 4979.800000000279,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        },
+        {
+          "camera": [
+            10.935070787868689,
+            6.799999999999997,
+            23.03917677637064
+          ],
+          "triangles": 4658839,
+          "calls": 440,
+          "water": 2,
+          "shadows": 1,
+          "ms": 5637.100000000093,
+          "reflectionFraction": 0.8828125,
+          "refractionFraction": 0.8640350877192983
+        }
+      ],
+      "medians": {
+        "ms": 5829.300000000047,
+        "calls": 440.0,
+        "triangles": 4658117.5
+      }
+    }
+  },
+  "fish": {
+    "46": {
+      "moving": [
+        {
+          "camera": [
+            9.598729413172705,
+            3.85,
+            9.700905157236676
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2687.3000000002794,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.59750472532699,
+            3.85,
+            9.701777078399765
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2397.4000000003725,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.595915495502897,
+            3.85,
+            9.702907749911887
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2182.4000000003725,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.593981478576918,
+            3.85,
+            9.704282525473857
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 1829.5,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.591721291326555,
+            3.85,
+            9.705887491044379
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2031.3999999999069,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.589152482018754,
+            3.85,
+            9.70770943407307
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2241.399999999907,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.586291595368479,
+            3.85,
+            9.709735813298378
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2120.5,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.583154233207445,
+            3.85,
+            9.71195472920856
+          ],
+          "triangles": 1794009,
+          "calls": 168,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2170.399999999907,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        }
+      ],
+      "medians": {
+        "ms": 2176.4000000001397,
+        "calls": 168.0,
+        "triangles": 1794009.0
+      }
+    },
+    "47": {
+      "moving": [
+        {
+          "camera": [
+            9.598729413172705,
+            3.85,
+            9.700905157236676
+          ],
+          "triangles": 1577416,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2154.1999999997206,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.59750472532699,
+            3.85,
+            9.701777078399765
+          ],
+          "triangles": 1577416,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2143,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.595915495502897,
+            3.85,
+            9.702907749911887
+          ],
+          "triangles": 1577416,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 1923.5,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.593981478576918,
+            3.85,
+            9.704282525473857
+          ],
+          "triangles": 1577416,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2048.1999999997206,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.591721291326555,
+            3.85,
+            9.705887491044379
+          ],
+          "triangles": 1590902,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2523,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.589152482018754,
+            3.85,
+            9.70770943407307
+          ],
+          "triangles": 1590902,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2119,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.586291595368479,
+            3.85,
+            9.709735813298378
+          ],
+          "triangles": 1590902,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 2029.9000000003725,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        },
+        {
+          "camera": [
+            9.583154233207445,
+            3.85,
+            9.71195472920856
+          ],
+          "triangles": 1590902,
+          "calls": 164,
+          "water": 2,
+          "shadows": 2,
+          "ms": 1953.2999999998137,
+          "reflectionFraction": 1,
+          "refractionFraction": 1
+        }
+      ],
+      "medians": {
+        "ms": 2083.5999999998603,
+        "calls": 164.0,
+        "triangles": 1584159.0
+      }
+    }
+  }
+}

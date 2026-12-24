@@ -1,3 +1,4 @@
+import {shoreExposure} from './architectural-lighting.js';
 import * as THREE from 'three';
 
 // Independent of the placement PRNG: surface edits never move a single grass tuft.
@@ -27,16 +28,18 @@ export function finishSurfaces(root) {
   root.traverse(object => {
     if (!object.isMesh || object.isInstancedMesh) return;
     const name = object.material.name;
-    const stone = name === 'stone' || name === 'stoneDark';
+    const bank = name === 'bankRock';
+    const stone = name === 'stone' || name === 'stoneDark' || bank;
     const timber = name === 'wood' || name === 'darkWood' || name === '木端面';
     const bark = name === 'bark', plaster = name === '石灰抹面';
     const ceramic = name === 'tile' || name === 'tileLight';
     if (!(stone || timber || bark || plaster || ceramic)) return;
+    id+=object.userData.priorSurfaceCount??0;
     const seed = object.userData.surfaceSeed ?? ++id, geometry = object.geometry.clone();
     object.geometry = geometry;
     const { position: p, normal: n, uv } = geometry.attributes;
     const colors = new Float32Array(p.count * 3);
-    const variation = stone ? .82 + detailRandom(seed, 1) * .18 : timber ? .86 + detailRandom(seed, 1) * .14 : .9 + detailRandom(seed, 1) * .10;
+    const variation = bank ? .65+detailRandom(seed,1)*.34 : stone ? .82 + detailRandom(seed, 1) * .18 : timber ? .86 + detailRandom(seed, 1) * .14 : .9 + detailRandom(seed, 1) * .10;
     const warmth = (detailRandom(seed, 2) - .5) * (stone ? .065 : .035);
     const ou = detailRandom(seed, 3) * 8, ov = detailRandom(seed, 4) * 8;
     for (let i = 0; i < p.count; i++) {
@@ -45,10 +48,15 @@ export function finishSurfaces(root) {
         if (plaster) {
           const side = Math.abs(n.getZ(i)) > .5;
           uv.setXY(i, (side ? p.getX(i) : p.getZ(i)) * 1.2 + ou, p.getY(i) * 1.2 + ov);
+        } else if(timber) {
+          // Keep whole wraps on round posts and reduce repetition on joists.
+          const round=['LatheGeometry','CylinderGeometry','TubeGeometry'].includes(geometry.type);
+          const su=round?1:.51;
+          uv.setXY(i,uv.getX(i)*su+ou%1,uv.getY(i)*1.38+ov%1);
         } else uv.setXY(i, uv.getX(i) + ou, uv.getY(i) + ov);
       }
       // Localized moisture/patina changes reflectance, not the lighting solution.
-      const damp = stone || plaster ? THREE.MathUtils.smoothstep(.22 - world.y, 0, .25) : bark ? THREE.MathUtils.smoothstep(.32 - p.getY(i), 0, .4) : 0;
+      const damp = stone || plaster ? THREE.MathUtils.smoothstep(.22 - world.y, 0, .25) * (stone ? .31+.69*shoreExposure(world.x,world.z) : 1) : bark ? THREE.MathUtils.smoothstep(.32 - p.getY(i), 0, .4) : 0;
       const edge = stone && Math.max(Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))) < .92 ? .055 : 0;
       const grain = bark ? Math.sin(p.getY(i) * 4.7 + p.getX(i) * 7) * .025 : 0;
       const shade = variation - damp * .19 + edge + grain;

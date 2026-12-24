@@ -1,3 +1,4 @@
+import {SUN_DIRECTION,SUN_GLSL} from './scenic-composition.js';
 // World-space valley fog. The compact ellipsoids are placed in surveyed
 // depressions of this procedural terrain, NOT in camera or screen coordinates.
 // Density = extinction * max(0, 1 - |localPosition|^2)^2. The exact clipped
@@ -33,7 +34,7 @@ export function mistCellIntegral(cell,origin,direction,t0,t1){
 export function mistDensity(point,cell){const q=local(cell,[point[0]-cell.x,point[1]-cell.y,point[2]-cell.z]),s=Math.max(0,1-q.reduce((a,b)=>a+b*b,0));return cell.sigma*s*s;}
 export function mistOpticalDepth(origin,point,night=false,cells=MIST_CELLS){const delta=point.map((x,i)=>x-origin[i]),len=Math.hypot(...delta);if(len<1e-8)return 0;const dir=delta.map(x=>x/len);return cells.reduce((s,c)=>s+mistCellIntegral(c,origin,dir,0,len),0)*(night?MIST_NIGHT_SCALE:1);}
 export function mistSource(dir,night=false){
- const l=night?[-.445,.199,-.873]:[-.833,.408,.372];const phase=Math.pow(Math.max(0,dir.reduce((s,x,i)=>s+x*l[i],0)),4);
+ const l=night?[-.445,.199,-.873]:SUN_DIRECTION;const phase=Math.pow(Math.max(0,dir.reduce((s,x,i)=>s+x*l[i],0)),4);
  const base=night?[.023,.039,.055]:[.255,.305,.330],warm=night?[.008,.014,.020]:[.100,.060,.020];return base.map((x,i)=>x+warm[i]*phase);
 }
 const fl=x=>Number(x).toFixed(7);
@@ -61,7 +62,7 @@ float valleyOpticalDepth(vec3 eye,vec3 dir,float limit,float night){
 }
 vec3 valleyMist(vec3 surface,vec3 eye,vec3 dir,float limit,float night){
   float tau=valleyOpticalDepth(eye,dir,limit,night);
-  vec3 l=mix(vec3(-.833,.408,.372),vec3(-.445,.199,-.873),night);
+  vec3 l=mix(${SUN_GLSL},vec3(-.445,.199,-.873),night);
   float phase=pow(max(0.,dot(dir,l)),4.);
   vec3 source=mix(vec3(.255,.305,.330),vec3(.023,.039,.055),night)+mix(vec3(.100,.060,.020),vec3(.008,.014,.020),night)*phase;
   return mix(source,surface,exp(-tau));

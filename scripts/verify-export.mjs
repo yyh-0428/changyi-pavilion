@@ -1,3 +1,4 @@
+import { checkGround,checkPineGround } from './verify-ground.mjs';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { loadImage } from '@napi-rs/canvas';
@@ -38,8 +39,10 @@ assert.equal(metrics.triangles,root.userData.geometryMetrics.triangles);
 assert.equal(metrics.instances,compatible ? 0 : root.userData.geometryMetrics.instances);
 assert.equal(root.userData.detailCounts.roofTiles,9526);
 const grass = root.userData.detailCounts.grass;
-assert.equal(grass.blades, (grass.island + grass.arrival) * 6);
+assert.equal(grass.bladesPerClump,21);
+assert.equal(grass.blades, (grass.island + grass.arrival) * grass.bladesPerClump);
 gltf.scene.updateMatrixWorld(true);
+if(!compatible && root.userData.detailCounts.courtPlants)checkGround(root);
 const bounds = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
 assert.ok(bounds.distanceTo(new THREE.Vector3(...gltf.scene.userData.modelBounds)) < 2e-5);
 assert.equal(gltf.cameras.length,1);
@@ -55,10 +58,10 @@ gltf.scene.traverse(object => {
   const normal = object.geometry.attributes.normal;
   for (let i = 0; normal && i < normal.count; i += 137) assert.ok(Math.abs(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i)) - 1) < 1e-4);
 });
-assert.equal(lamps,6); assert.equal(directionals,2); assert.ok(normalMaps.size >= 6);
+assert.equal(lamps,8); assert.equal(directionals,2); assert.ok(normalMaps.size >= 6);
 const materials = new Map();
 gltf.scene.traverse(object => { if (object.isMesh) materials.set(object.material.name, object.material); });
-for (const name of ['wood', 'darkWood', 'stone', 'stoneDark', 'tile', 'tileLight', 'bark', '月洞门·手作青砖', '月洞门·细砂灰泥']) {
+for (const name of ['wood', 'darkWood', 'stone', 'stoneDark', 'tile', 'tileLight', 'bark', '月洞门·手作青砖', '月洞门·细砂灰泥','疏影廊·髹木','疏影廊·白灰','疏影廊·黛瓦','疏影廊·石作']) {
   const material = materials.get(name); assert.ok(material, name);
   assert.ok(material.map && material.normalMap && material.roughnessMap, `${name}: all PBR maps survive`);
   assert.equal(material.metalness, 0, `${name}: dielectric`);
@@ -74,6 +77,14 @@ const linen = materials.get('轻纱'), paper = materials.get('lantern');
 assert.deepEqual(linen.map.repeat.toArray(), [8, 24]);
 assert.deepEqual(linen.normalMap.repeat.toArray(), [8, 24]);
 assert.ok(paper.emissiveMap);
+assert.ok(materials.get('悬灯·折枝桃花')?.emissiveMap);
+const pool=gltf.scene.getObjectByName('锦鳞·池中鱼群');
+assert.equal(pool.userData.fishCount,120);
+assert.equal(pool.children.length,3);
+assert.equal(materials.get('锦鲤·斑纹鳞片').map.image.width,1024);
+assert.ok(materials.get('清波·静态水面近似').transparent);
+assert.ok(materials.get('清波·静态水面近似').opacity<.6);
+for(const title of ['檐铎与匾角·金线','檐铎·平安扣','檐铎·丝穗','东岸·随波落英'])assert.ok(gltf.scene.getObjectByName(title),title);
 const preset = lightingPreset(gltf.scene.userData.theme);
 assert.equal(paper.emissiveIntensity, preset.lanternEmission);
 assert.deepEqual(gltf.scene.userData.lighting, preset);
@@ -83,7 +94,21 @@ assert.equal(key.intensity, preset.keyIntensity);
 assert.ok(new THREE.Vector3(0, 0, -1).transformDirection(key.matrixWorld).distanceTo(new THREE.Vector3(...preset.keyPosition).normalize().negate()) < 1e-6);
 assert.ok(gltf.scene.getObjectByName('场景环境'));
 assert.equal(gltf.scene.userData.exportProfile,compatible ? 'compatible' : 'compact');
-if (!compatible) assert.equal(colorInstances,metrics.instances - 2210);
+const west=gltf.scene.getObjectByName('疏影西廊与竹庭');
+assert.ok(west && west.getObjectByName('疏影廊·纱灯'));
+const westMetrics=modelMetrics(west),plants=root.userData.detailCounts.westGarden;
+assert.equal(westMetrics.triangles,west.userData.geometryMetrics.triangles);
+const {north,west:longBank,rocks}=plants.shore;
+assert.ok(north>3000&&longBank>8000&&rocks>150);
+assert.equal(westMetrics.instances,compatible?0:plants.fans+plants.shoots+north+longBank+rocks);
+const woodlandCount=Object.values(plants.understory).reduce((sum,n)=>sum+n,0);
+if(!compatible){
+ const cover=gltf.scene.getObjectByName('庭岸·四时草木');
+ assert.equal(modelMetrics(cover).instances,woodlandCount);
+ checkPineGround(west,north+longBank);
+}
+assert.ok(root.getObjectByName('东汀·花簇'));
+if(!compatible)assert.equal(colorInstances,metrics.instances+westMetrics.instances+woodlandCount);
 if (compatible) {
   const compactFile = await readFile(new URL('../changyi-pavilion.glb',import.meta.url));
   const compact = await new GLTFLoader().parseAsync(compactFile.buffer.slice(compactFile.byteOffset,compactFile.byteOffset + compactFile.byteLength),'');
@@ -121,4 +146,4 @@ if (compatible) {
   a.forEach((cloth,i) => assert.deepEqual(cloth.geometry.attributes.position.array,b[i].geometry.attributes.position.array));
   console.log(`Cross-profile parity: ${comparedInstances} sampled instances, ${a.length} complete cloth meshes.`);
 }
-console.log(JSON.stringify({ filename, validatorErrors: validation.issues.numErrors, validatorWarnings: validation.issues.numWarnings, validatorInfos: validation.issues.numInfos, loaderRoundTrip: true, embeddedImages: document.images.length, colorInstances, portableColors, normalMaps: normalMaps.size, lamps, directionals, cameras: gltf.cameras.length, triangles: metrics.triangles, instances: metrics.instances, bytes: file.byteLength, modelBounds: bounds.toArray() },null,2));
+console.log(JSON.stringify({ filename, validatorErrors: validation.issues.numErrors, validatorWarnings: validation.issues.numWarnings, validatorInfos: validation.issues.numInfos, loaderRoundTrip: true, koi:pool.userData.fishCount, embeddedImages: document.images.length, colorInstances, portableColors, normalMaps: normalMaps.size, lamps, directionals, cameras: gltf.cameras.length, triangles: metrics.triangles, instances: metrics.instances, bytes: file.byteLength, modelBounds: bounds.toArray() },null,2));

@@ -48,8 +48,8 @@ export function peachLeafMesh(variant=0,detail=true){
       }
       // Same attachment and length; one shoulder ring for this 9 mm bud.
       const base=m.v([0,0,0],brown),tip=m.v([0,.009,0],olive),ring=[];
-      for(let i=0;i<6;i++){const a=i*TAU/6;ring.push(m.v([.0021*Math.cos(a),.0028,.0021*Math.sin(a)],brown));}
-      for(let i=0;i<6;i++){const j=(i+1)%6;m.tri(base,ring[i],ring[j]);m.tri(tip,ring[j],ring[i]);}
+      for(let i=0;i<4;i++){const a=i*TAU/4;ring.push(m.v([.0021*Math.cos(a),.0028,.0021*Math.sin(a)],brown));}
+      for(let i=0;i<4;i++){const j=(i+1)%4;m.tri(base,ring[i],ring[j]);m.tri(tip,ring[j],ring[i]);}
     });return m.finish();
   }
   const L=LEAF_LENGTHS[variant],W=L*(variant===2?.24:.27),stalk=L*.12,rootY=.0032,baseY=rootY+stalk;
@@ -58,7 +58,7 @@ export function peachLeafMesh(variant=0,detail=true){
   m.part('petiole',()=>tube(m,[[0,.001,0],[0,rootY,0],[0,baseY,.001]], [.00085,.0007,.0006],detail?6:4,[bud,green,green]));
   // At middle distance keep every tooth and the full midrib. Extra samples
   // across a blade only a few pixels wide can be spent on the nearby flowers.
-  const rows=detail||medium?40:9,cols=detail?6:2;
+  const rows=detail||medium?40:8,cols=detail?6:2;
   function surface(t,u,serration=0){
     // A cuneate base, broad middle and drawn-out acuminate tip. Curved midrib,
     // folded lamina and teeth are separate rather than a generic pointed oval.
@@ -73,7 +73,7 @@ export function peachLeafMesh(variant=0,detail=true){
   }));
   return m.finish();
 }
-export function peachFlowerMesh(detail=true,stage=0){
+export function peachFlowerMesh(detail=true,stage=0,tinyClaw=false){
   const medium=detail==='medium';detail=detail===true;
   const m=builder(),calyx=rgb('#a25259'),green=rgb('#9a9360'),throat=rgb('#bc526e'),petal=rgb('#f3aebe'),rim=rgb('#ffe5dc'),filament=rgb('#f2c1bb'),anther=rgb('#e8b154'),pistil=rgb('#c8cf89');
   const R=stage===0?1:.77, rise=stage===0?.0038:.010, y0=.0055;
@@ -116,7 +116,14 @@ export function peachFlowerMesh(detail=true,stage=0){
     m.part('petal',()=>{
       if(detail||medium)grid(m,detail?10:5,detail?5:3,surface,stage===2);
       else{
-        const contour=[[0,-1],[.39,-1],[.64,-1],[.83,-1],[1,0],[.83,1],[.64,1],[.39,1],[0,1]],center=surface(.57,0),c=m.v(center.p,center.c),ids=contour.map(([t,u])=>{const p=surface(t,u);return m.v(p.p,p.c);});
+        const contour=[[0,-1],[.39,-1],[.64,-1],[.83,-1],[1,0],[.83,1],[.64,1],[.39,1],[0,1]],center=surface(.57,0),c=m.v(center.p,center.c);
+        // Merge the two corners of the narrow petal foot in the small
+        // projected tier. Its half width is under 0.8 mm. Larger tiers
+        // and close-view geometry retain the full flared attachment.
+        if(tinyClaw&&stage!==2){
+          contour[0]=[0,0];contour.pop();
+        }
+        const ids=contour.map(([t,u])=>{const p=surface(t,u);return m.v(p.p,p.c);});
         if(stage===2)ids.reverse();
         for(let j=0;j<ids.length;j++)m.tri(c,ids[j],ids[(j+1)%ids.length]);
       }

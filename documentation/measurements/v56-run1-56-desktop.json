@@ -1,0 +1,109 @@
+{
+  "version": "56",
+  "mode": "desktop",
+  "quality": "balanced",
+  "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "browser": "159.0.8154.108",
+  "display": {
+    "hdr": true,
+    "samples": 2,
+    "aperture": 0,
+    "width": 1440,
+    "height": 900
+  },
+  "msToReady": 12659,
+  "results": [
+    {
+      "view": "overview",
+      "n": 132,
+      "ms": 3504.4,
+      "fps": 37.67,
+      "mean": 26.55,
+      "p95": 42.8,
+      "triangles": 6026805,
+      "calls": 419,
+      "shadows": 7,
+      "mirror": 36,
+      "under": 70
+    },
+    {
+      "view": "moonPath",
+      "n": 95,
+      "ms": 3511.6,
+      "fps": 27.05,
+      "mean": 36.96,
+      "p95": 53.1,
+      "triangles": 8826976,
+      "calls": 505,
+      "shadows": 9,
+      "mirror": 37,
+      "under": 73
+    },
+    {
+      "view": "gallery",
+      "n": 165,
+      "ms": 3510.6,
+      "fps": 47,
+      "mean": 21.28,
+      "p95": 27,
+      "triangles": 2083788,
+      "calls": 187,
+      "shadows": 8,
+      "mirror": 37,
+      "under": 82
+    },
+    {
+      "view": "fish",
+      "n": 189,
+      "ms": 3525.6,
+      "fps": 53.61,
+      "mean": 18.65,
+      "p95": 31.7,
+      "triangles": 2111968,
+      "calls": 124,
+      "shadows": 8,
+      "mirror": 38,
+      "under": 78
+    },
+    {
+      "view": "koi",
+      "n": 210,
+      "ms": 3500.8,
+      "fps": 59.99,
+      "mean": 16.67,
+      "p95": 18.4,
+      "triangles": 1845867,
+      "calls": 84,
+      "shadows": 8,
+      "mirror": 210,
+      "under": 210
+    },
+    {
+      "view": "tea",
+      "n": 170,
+      "ms": 3513,
+      "fps": 48.39,
+      "mean": 20.66,
+      "p95": 26.9,
+      "triangles": 4403545,
+      "calls": 140,
+      "shadows": 8,
+      "mirror": 37,
+      "under": 84
+    },
+    {
+      "view": "orbit",
+      "n": 79,
+      "ms": 3505.6,
+      "fps": 22.54,
+      "mean": 44.37,
+      "p95": 57.2,
+      "triangles": 9427849,
+      "calls": 665,
+      "shadows": 8,
+      "mirror": 79,
+      "under": 79
+    }
+  ],
+  "errors": []
+}

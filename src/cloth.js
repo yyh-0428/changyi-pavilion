@@ -10,9 +10,13 @@ export function clothWave(y, time, phase) {
   return { offset: wave * weight, slope: Math.cos(angle) * motion.frequency * motion.amplitude * weight - wave / CLOTH_HEIGHT };
 }
 
-export function clothProfile(x, y) {
-  const spread = 1 - Math.exp(-(((y - CLOTH_TIE_Y) / .42) ** 2));
-  return { x: x * (.20 + .74 * spread), z: Math.sin(x * 32) * .055 * (.2 + .8 * spread) + Math.sin(y * 1.2) * .06 };
+export function clothProfile(x,y,side=1,seed=0) {
+  const delta=y-CLOTH_TIE_Y,spread=1-Math.exp(-((delta/.475)**2));
+  const f=32*x+.32*Math.sin(8*x+seed*.76)+.47*Math.sin(2.3*y+side*7*x)*spread;
+  const pleat=Math.sin(f)*(.054+.009*Math.cos(12*x+seed))+.009*Math.sin(2*f+.28);
+  const bias=.041*Math.sin(2.08*delta)*spread*side;
+  return {x:x*(.20+.74*spread)+bias,
+    z:Math.sin(y*1.2)*.06+pleat*spread+Math.sin(x*32)*.011*(1-spread)};
 }
 
 const glsl = value => Number.isInteger(value) ? `${value}.0` : String(value);

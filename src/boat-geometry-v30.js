@@ -2,7 +2,7 @@
 // Geometry is independent of Three.js so the exact live mesh can be audited and previewed offline.
 import { WATER_LEVEL, surfaceWave } from './water-optics.js';
 import { chamferedBoxData } from './solid-box-v20.js';
-export const BOAT = Object.freeze({ length:14.4, beam:4.10, draft:.56, x:2,z:-23,yaw:.58 });
+export const BOAT = Object.freeze({ length:14.4, beam:4.10, draft:.56, x:21,z:-22,yaw:.91 });
 const TAU=2*Math.PI, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1));
 // Stern has a small transom; the bow rises and closes into a narrow stem. No singular tips.

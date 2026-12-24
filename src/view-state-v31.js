@@ -5,7 +5,7 @@ export const VERSES=Object.freeze([
  {lines:['瑶台纵有月华凉，','不及携卿看夕阳。'],theme:'sunset',view:'overview'},
  {lines:['此生相守鬓成霜，','愿挽星河缀嫁裳。'],theme:'moonlight',view:'starlight'},
 ]);
-export const VIEW_LABELS=Object.freeze({overview:'临水观亭',architecture:'青瓦重檐',inside:'檐下听风',blossom:'花间望亭',garden:'曲径入园',moonGate:'月洞寻幽',tea:'一盏清茗',fish:'临池观鲤',starlight:'星河望亭',boat:'依汀观舟'});
+export const VIEW_LABELS=Object.freeze({overview:'临水观亭',pineCove:'松汀晚照',moonPath:'花间月洞',slate:'梅径拾光',lintel:'月门框景',fern:'南庭小径',pineGrove:'松下听风',meadow:'草际花径',waterline:'映水听荷',clouds:'云上望亭',rockery:'石畔相依',architecture:'青瓦重檐',bell:'檐铃寄春',inside:'檐下听风',blossom:'花间望亭',garden:'曲径入园',gallery:'疏影水廊',moonGate:'月洞寻幽',tea:'一盏清茗',koi:'锦鳞相随',fish:'临池观鲤',starlight:'星河望亭',boat:'依汀观舟'});
 export const defaultVerse=theme=>theme==='moonlight'?0:2;
 export const validTheme=theme=>theme==='moonlight'||theme==='sunset';
 export const validView=view=>Object.hasOwn(VIEW_LABELS,view);

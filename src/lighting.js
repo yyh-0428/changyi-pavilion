@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { MOON_DIRECTION, MOON_POSITION } from './scenic-composition.js';
+import { SUN_DIRECTION, MOON_DIRECTION, MOON_POSITION } from './scenic-composition.js';
 import { shadowRegionCorners, shadowMapDimensions } from './shadow-fit-v25.js';
 export { MOON_POSITION };
 const moonDirection = MOON_DIRECTION.map(x=>x*62);
@@ -9,17 +9,17 @@ const moonDirection = MOON_DIRECTION.map(x=>x*62);
 export const LIGHTING = Object.freeze({
   sunset: Object.freeze({
     background: '#c7d2d5', fog: '#c7d2d5', fogNear: 110, fogFar: 650,
-    skyColor: '#d7e5f2', groundColor: '#77765e', hemisphere: .25,
-    keyColor: '#ffdaa9', keyIntensity: 3.15, keyPosition: Object.freeze([-47, 23, 21]),
-    fillColor: '#c9dce8', fillIntensity: .08, fillPosition: Object.freeze([8, 6, -12]),
-    environment: .48, exposure: 1.02, lampIntensity: 0, lanternEmission: .12,
+    skyColor: '#a6c7f8', groundColor: '#ffcca4', hemisphere: .50,
+    keyColor: '#ffb365', keyIntensity: 8.2, keyPosition: Object.freeze(SUN_DIRECTION.map(x=>x*68)),
+    fillColor: '#c6def9', fillIntensity: .72, fillPosition: Object.freeze([10, 11, 16]),
+    environment: .77, exposure: 1.10, lampIntensity: 1.26, lanternEmission: 1.74,
   }),
   moonlight: Object.freeze({
     background: '#1e303b', fog: '#293e46', fogNear: 110, fogFar: 650,
-    skyColor: '#bed6e6', groundColor: '#34443b', hemisphere: .18,
-    keyColor: '#c2d9ed', keyIntensity: .38, keyPosition: Object.freeze(moonDirection),
-    fillColor: '#8eafc2', fillIntensity: .065, fillPosition: Object.freeze([8, 6, -12]),
-    environment: .68, exposure: 1.15, lampIntensity: 8, lanternEmission: 2.3,
+    skyColor: '#c5d9f3', groundColor: '#8a9aaa', hemisphere: .58,
+    keyColor: '#9acffd', keyIntensity: 2.23, keyPosition: Object.freeze(moonDirection),
+    fillColor: '#bedefb', fillIntensity: .54, fillPosition: Object.freeze([8, 9, 12]),
+    environment: 1.17, exposure: 1.31, lampIntensity: 7.12, lanternEmission: 3.38,
   }),
 });
 
@@ -43,7 +43,7 @@ export function fitPavilionShadows(sun,extraShadowPoints=[]) {
 export function tuneShadowSampling(sun) {
   const c=sun.shadow.camera;
   const metresPerTexel=Math.max((c.right-c.left)/sun.shadow.mapSize.x,(c.top-c.bottom)/sun.shadow.mapSize.y);
-  sun.shadow.radius=THREE.MathUtils.clamp(.042/Math.max(.0001,metresPerTexel),.9,3.6);
+  sun.shadow.radius=THREE.MathUtils.clamp(.033/Math.max(.0001,metresPerTexel),.9,3.6);
   sun.shadow.normalBias=THREE.MathUtils.clamp(metresPerTexel*.30,.003,.014);
   // A depth bias expressed in metres, independent of day/night depth range.
   sun.shadow.bias=-.0012/Math.max(.1,c.far-c.near);
@@ -56,7 +56,16 @@ export function configureShadowResolution(sun,side,maxTextureSize){
   tuneShadowSampling(sun);
 }
 
-export function applyLighting(theme, { sun, fill, hemisphere, lamps = [], lanternMaterial, scene, renderer, extraShadowPoints=[] }) {
+// Share lamp placement and colour between the live garden and static export.
+export function sceneLamp(position,islandLight) {
+  const bank=position===islandLight;
+  const light=new THREE.PointLight(bank?'#ffb25c':'#ffac56',0,bank?3.6:5.5,2);
+  light.position.copy(position);
+  if(bank)light.userData.bankLamp=true;
+  return light;
+}
+
+export function applyLighting(theme, { sun, fill, hemisphere, lamps = [], lanternMaterial, silkLamp, scene, renderer, extraShadowPoints=[] }) {
   const preset = lightingPreset(theme);
   sun.color.set(preset.keyColor); sun.intensity = preset.keyIntensity; sun.position.set(...preset.keyPosition);
   if(sun.castShadow) {fitPavilionShadows(sun,extraShadowPoints);tuneShadowSampling(sun);}
@@ -64,8 +73,9 @@ export function applyLighting(theme, { sun, fill, hemisphere, lamps = [], lanter
   if (hemisphere) {
     hemisphere.color.set(preset.skyColor); hemisphere.groundColor.set(preset.groundColor); hemisphere.intensity = preset.hemisphere;
   }
-  lamps.forEach(light => { light.intensity = preset.lampIntensity; });
+  lamps.forEach(light => { light.intensity = preset.lampIntensity*(light.userData?.bankLamp ? .20 : 1); });
   if (lanternMaterial) lanternMaterial.emissiveIntensity = preset.lanternEmission;
+  if (silkLamp) silkLamp.emissiveIntensity=preset.lanternEmission*(theme==='moonlight'?.81:.87);
   if (scene) {
     if(scene.background?.isColor)scene.background.set(preset.background);
     // Keep the foreground clear at every permitted orbit distance. Localized

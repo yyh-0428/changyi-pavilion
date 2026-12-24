@@ -1,0 +1,257 @@
+{
+  "revision": 48,
+  "tests": {
+    "tests": 274,
+    "pass": 274,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "startup": {
+    "v47": {
+      "triangles": 4486490,
+      "geometryBytes": 32794809,
+      "meshes": 176,
+      "instances": 87851,
+      "geometries": 133,
+      "materials": 45,
+      "textures": 40,
+      "textureBytes": 25460736,
+      "textureBytesWithMipmaps": 33947536
+    },
+    "v48": {
+      "triangles": 4493777,
+      "geometryBytes": 32969676,
+      "meshes": 178,
+      "instances": 87722,
+      "geometries": 135,
+      "materials": 45,
+      "textures": 40,
+      "textureBytes": 25460736,
+      "textureBytesWithMipmaps": 33947536
+    }
+  },
+  "rockery": {
+    "triangles": 44544,
+    "position": [
+      4.96,
+      0,
+      1.29
+    ],
+    "height": 2.902972936630249,
+    "planting": {
+      "roots": [
+        [
+          4.25745769345849,
+          -0.055,
+          2.735088007825693
+        ],
+        [
+          4.4825640933155375,
+          -0.055,
+          2.8011105039037965
+        ],
+        [
+          4.705326775889879,
+          -0.055,
+          2.651521776881059
+        ],
+        [
+          5.129147275523083,
+          -0.055,
+          2.1676042383575402
+        ],
+        [
+          5.27738566257935,
+          -0.055,
+          1.987256295195007
+        ],
+        [
+          5.5446594743514375,
+          -0.055,
+          1.5248340173273005
+        ],
+        [
+          5.573223049082044,
+          -0.055,
+          1.2832826075224366
+        ],
+        [
+          5.775407587232669,
+          -0.055,
+          1.0580486731870071
+        ],
+        [
+          5.8179604095031685,
+          -0.055,
+          0.8108299511393113
+        ],
+        [
+          5.825034674249121,
+          -0.055,
+          0.6674981516019933
+        ],
+        [
+          5.715788144016889,
+          -0.055,
+          -0.06660565490579624
+        ],
+        [
+          3.9691381713334493,
+          -0.055,
+          2.084665235486981
+        ],
+        [
+          4.539036514076568,
+          -0.055,
+          0.7754227526219291
+        ],
+        [
+          4.855226561866024,
+          -0.055,
+          0.3766028325197036
+        ],
+        [
+          5.472501983785744,
+          -0.055,
+          -0.12075926954802488
+        ],
+        [
+          4.083575540900879,
+          -0.055,
+          2.551895466151145
+        ],
+        [
+          5.581552220418512,
+          -0.055,
+          -0.15089306934720753
+        ],
+        [
+          4.628556656071428,
+          0.6343799881096891,
+          2.320604342007856
+        ],
+        [
+          5.080633542717069,
+          0.7923952100925277,
+          1.98151325776298
+        ],
+        [
+          5.451702499964109,
+          0.8051556199017672,
+          1.0420953854994495
+        ],
+        [
+          5.691327380677138,
+          0.7129637918403539,
+          0.4056582887413275
+        ],
+        [
+          5.284106257409029,
+          0.1882029353526019,
+          1.5522036362630616
+        ],
+        [
+          5.347895714425749,
+          0.5587926847102439,
+          1.2459354001245504
+        ]
+      ],
+      "blades": 303,
+      "fronds": 18,
+      "triangles": 4239
+    }
+  },
+  "courtPlants": {
+    "willowLimbs": 52,
+    "tresses": 216,
+    "leaves": 9936,
+    "lowest": 0.6099999999999999,
+    "shrubs": 22,
+    "shrubSprays": 242,
+    "flowers": 31
+  },
+  "grass": {
+    "island": 5013,
+    "arrival": 45478,
+    "bankEdges": 2685,
+    "blades": 302946,
+    "minimumPathClearance": 0.9852640777626228,
+    "spacing": 0.098,
+    "distribution": "jittered cells following actual land outlines"
+  },
+  "GLB": {
+    "filename": "changyi-pavilion.glb",
+    "validatorErrors": 0,
+    "validatorWarnings": 0,
+    "validatorInfos": 412,
+    "loaderRoundTrip": true,
+    "embeddedImages": 44,
+    "colorInstances": 87722,
+    "portableColors": 342,
+    "normalMaps": 13,
+    "lamps": 8,
+    "directionals": 2,
+    "cameras": 1,
+    "triangles": 35163303,
+    "instances": 87722,
+    "bytes": 106252504,
+    "modelBounds": [
+      27.85598373413086,
+      12.43067741394043,
+      42.34136724472046
+    ]
+  },
+  "glbSha256": "677513d839ec6b8a4b6c15fffb315bf69959b3b11b2ef91540a59f7d04ec9927",
+  "contacts": {
+    "grassRoots": 50491,
+    "maxRootErrorMetres": 6.169501444155609e-07,
+    "shrubSprays": 242,
+    "maxShrubErrorMetres": 1.8398463518150276e-07,
+    "willowVertices": 61344,
+    "minWillowClearanceMetres": 0.21259844891974322
+  },
+  "offline": {
+    "bytes": 5588035,
+    "sha256": "58b748f6d928b21feeff2580335b9d56a5a809672a0850aaf25cf363126ea570",
+    "browser": "Chromium 143, SwiftShader, reduced motion, offline",
+    "cards": [
+      {
+        "theme": "sunset",
+        "dimensions": [
+          1549,
+          1239
+        ],
+        "sha256": "54434a44360f95111b75cfda6b299eac548012adf8f514669c4a419c785b9cc4"
+      },
+      {
+        "theme": "moonlight",
+        "dimensions": [
+          1549,
+          1239
+        ],
+        "sha256": "2fc4e370642ae38e46e47204c88760ccabd9d91b48df8376e4caf6c0c9e95135"
+      }
+    ]
+  },
+  "builds": [
+    {
+      "base": "/changyi-pavilion/",
+      "entry": "/changyi-pavilion/assets/index-CtfIHCYc.js",
+      "checkedFiles": 15,
+      "version": 48
+    },
+    {
+      "base": "./",
+      "entry": "./assets/index-BIScQJVY.js",
+      "checkedFiles": 14,
+      "version": 48
+    },
+    {
+      "base": "./",
+      "entry": "./assets/index-BIScQJVY.js",
+      "checkedFiles": 14,
+      "version": 48
+    }
+  ]
+}

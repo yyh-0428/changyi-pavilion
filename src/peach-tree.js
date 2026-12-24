@@ -1,4 +1,7 @@
+import {packTint,tintScale} from './packing-v47.js';
+import {recordTwig} from './twig-lod.js';
 import * as THREE from 'three';
+import { distantOrgan } from './projection-detail.js';
 import { PEACH_SITES, plantingClearance, createPeachPlan } from './plant-layout.js';
 import {peachWoodMeshes} from './plant-scaffold-v33.js';
 import {peachLeafMesh,peachFlowerMesh,ornamentFrame,FLOWER_DIAMETER,LEAF_LENGTHS} from './plant-organ-v34.js';
@@ -14,15 +17,35 @@ function geometry(data){
 export function addPeachGarden(garden,bark,counts) {
   const leafMat=new THREE.MeshPhysicalMaterial({name:'桃叶·叶柄与叶脉',vertexColors:true,roughness:.68,side:THREE.DoubleSide,sheen:.20,sheenColor:new THREE.Color('#b9c98a')});
   const flowerMat=new THREE.MeshPhysicalMaterial({name:'桃花·花萼五瓣与花蕊',color:0xffffff,vertexColors:true,roughness:.77,side:THREE.DoubleSide,sheen:.32,sheenColor:new THREE.Color('#f5c4c4')});
-  const geos=[...Array.from({length:4},(_,i)=>geometry(peachLeafMesh(i,false))),...Array.from({length:3},(_,i)=>geometry(peachFlowerMesh(false,i)))];
+  // A thin petal transmits some warm incident light on its shaded face.
+  // Use the existing key and interpolated petal normals, no extra light pass.
+  for(const mat of [leafMat,flowerMat]){
+    const tint=mat===flowerMat?'vec3(.139,.127,.101)':'vec3(.073,.118,.036)';
+    mat.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+        #ifdef USE_INSTANCING_COLOR
+          vColor.rgb*=${tintScale};
+        #endif`);
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        #if NUM_DIR_LIGHTS > 0
+          float backLight=max(0.,-dot(normal,directionalLights[0].direction));
+          outgoingLight+=diffuseColor.rgb*directionalLights[0].color*${tint}*backLight;
+        #endif
+        #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey=()=>mat.name+'-transmitted';
+  }
+  const geos=[...Array.from({length:4},(_,i)=>geometry(peachLeafMesh(i,false))),...Array.from({length:3},(_,i)=>geometry(peachFlowerMesh(false,i,true)))];
   const highGeos=[...Array.from({length:4},(_,i)=>geometry(peachLeafMesh(i,true))),...Array.from({length:3},(_,i)=>geometry(peachFlowerMesh(true,i)))];
   const midGeos=[...Array.from({length:3},(_,i)=>geometry(peachLeafMesh(i,'medium'))),highGeos[3],...Array.from({length:3},(_,i)=>geometry(peachFlowerMesh('medium',i)))];
   for(let i=0;i<geos.length;i++){const g=geos[i];g.computeBoundingBox();for(const other of [midGeos[i],highGeos[i]]){other.computeBoundingBox();g.boundingBox.union(other.boundingBox);}g.boundingSphere=g.boundingBox.getBoundingSphere(new THREE.Sphere());}
+  const distant=geos.map((_,slot)=>distantOrgan(slot));
   const materials=[leafMat,leafMat,leafMat,leafMat,flowerMat,flowerMat,flowerMat],point=new THREE.Vector3(),matrix=new THREE.Matrix4(),basis=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],reports=[];
   // Keep the old bark texture on mature wood; young twigs are a separate,
   // warmer and smoother surface using the same texture, not an extra image.
   const youngBark=bark.clone();youngBark.name='桃树·一年生枝';youngBark.color.set('#9b6858');youngBark.roughness=.66;youngBark.normalScale.multiplyScalar(.12);
   for(const site of PEACH_SITES){
+    if(site.id==='east')continue; // receives its own mature open crown
     const plan=createPeachPlan(site),tree=new THREE.Group();tree.name=`桃树·${site.id}`;tree.userData.batchRegion=true;tree.position.set(site.x,site.y,site.z);garden.add(tree);
     let margin=Infinity;
     const audit=(geo,transform)=>{
@@ -34,6 +57,7 @@ export function addPeachGarden(garden,bark,counts) {
       }
     };
     for(const {data,young,scaffold} of peachWoodMeshes(plan)){
+      if(young)recordTwig(tree,data);
       const geo=geometry(data);audit(geo);
       const mesh=new THREE.Mesh(geo,young?youngBark:bark);mesh.name=scaffold?'桃树·连续融合根颈与主枝':'桃树·收分细枝';mesh.castShadow=mesh.receiveShadow=true;tree.add(mesh);
     }
@@ -61,8 +85,8 @@ export function addPeachGarden(garden,bark,counts) {
         if(clearance<0){for(const g of [geo,midGeos[i],highGeo])audit(g,matrix);}else margin=Math.min(margin,clearance);
         mesh.setMatrixAt(j,matrix);mesh.setColorAt(j,new THREE.Color().setRGB(...item.color));
       });
-      mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();
-      registerPlantMesh(mesh,geo,highGeo,midGeos[i],i>=4?FLOWER_DIAMETER:LEAF_LENGTHS[i]);tree.add(mesh);
+      packTint(mesh);mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();
+      registerPlantMesh(mesh,geo,highGeo,midGeos[i],i>=4?FLOWER_DIAMETER:LEAF_LENGTHS[i],distant[i]);tree.add(mesh);
     }
     const report={id:site.id,branches:plan.branches.length,leaves:plan.leaves.filter(o=>o.slot<3).length,leafBuds:plan.leaves.filter(o=>o.slot===3).length,blossoms:plan.flowers.filter(o=>o.slot<2).length,flowerBuds:plan.flowers.filter(o=>o.slot===2).length,rejectedBranches:plan.rejectedBranches,rejectedOrnaments:plan.rejectedOrnaments,minimumEaveMargin:Number.isFinite(margin)?margin:null};
     reports.push(report);counts.branches+=report.branches;counts.leaves+=report.leaves;counts.blossoms+=report.blossoms;

@@ -7,7 +7,7 @@ import {stat,realpath,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,extname,sep} from 'node:path';
 import {normalizeBase,baseFromEntry,DEFAULT_BASE} from './pages-path.mjs';
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.wasm':'application/wasm','.woff2':'font/woff2'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.wasm':'application/wasm','.woff2':'font/woff2','.webp':'image/webp'};
 const args=process.argv.slice(2),directory=args.find(a=>!a.startsWith('--'))??fileURLToPath(new URL('../dist/',import.meta.url));
 const root=await realpath(directory);await stat(resolve(root,'index.html'));
 const html=await readFile(resolve(root,'index.html'),'utf8');
@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost'),path=decodeURIComponent(url.pathname);
   if(base!=='/'&&(path==='/'||path===base.slice(0,-1))){res.writeHead(302,{Location:base});res.end();return;}
   if(!path.startsWith(base)||path.includes('\\')||path.includes('\0')){res.writeHead(404);res.end();return;}
-  const rel=path.slice(base.length)||'index.html';if(rel.split('/').some(s=>s==='..'||s.startsWith('.'))){res.writeHead(404);res.end();return;}
+  const rel=path.slice(base.length)+(path.endsWith('/')?'index.html':'');if(rel.split('/').some(s=>s==='..'||s.startsWith('.'))){res.writeHead(404);res.end();return;}
   const file=await realpath(resolve(root,rel));if(!file.startsWith(root+sep)){res.writeHead(404);res.end();return;}
   const info=await stat(file);if(!info.isFile()){res.writeHead(404);res.end();return;}
   res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream','Content-Length':info.size,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});

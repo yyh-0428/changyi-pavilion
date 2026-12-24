@@ -1,3 +1,4 @@
+import {SUN_GLSL} from './scenic-composition.js';
 // Low-cost, world-fixed mineral relief. The rock weight is zero on forest,
 // submerged terrain and the near shore; far airlight attenuates the detail.
 // Analytic value noise, no texture asset or additional render pass.
@@ -37,7 +38,7 @@ float landscapeCanopyPatch(vec3 p,float mask){
   float f=1.-smoothstep(.35,1.10,max(length(dFdx(q)),length(dFdy(q))));
   if(mask<=.001||f<.001)return 1.;
   float a=mountainNoise(q),b=mountainNoise(q*.43+vec2(17.3,7.1));
-  return 1.+f*(.24*(a-.5)+.16*(b-.5));
+  return 1.+f*(.45*(a-.5)+.25*(b-.5));
 }
 float forestSurfaceDetail(vec3 p,float mask){
   vec2 cluster=(p.xz+p.y*vec2(.42,-.57))*4.4;
@@ -73,15 +74,23 @@ vec4 foliageAtlasSample(sampler2D atlas,vec3 p,vec3 dx,vec3 dy,vec3 weights){
 }
 vec3 forestFoliageAtlas(vec3 p,float mask){
   vec3 dx=dFdx(p),dy=dFdy(p);float pixel=max(length(dx),length(dy));
-  float resolve=1.-smoothstep(.026,.085,pixel);
-  if(mask<.80||resolve<.001)return vec3(1.,1.,0.);
+  float resolve=1.-smoothstep(.12,.43,pixel);
+  if(mask<.03||resolve<.001)return vec3(1.,1.,0.);
+  if(mask<.80){
+    vec2 q=(p.xz+p.y*vec2(.73,-.49))*1.58;
+    float density=.64*mountainNoise(q)+.36*mountainNoise(2.1*q+3.13);
+    float gaps=smoothstep(.26,.53,density);
+    return vec3(mix(1.,.54+.91*density,resolve),mix(1.,gaps,resolve),resolve);
+  }
   vec3 normal=abs(cross(dx,dy));vec3 w=normal/max(max(normal.x,normal.y),max(normal.z,1e-12));
   w=pow(w,vec3(8.));w/=max(dot(w,vec3(1.)),1e-8);
   vec4 texel;
-  if(mask>.94)texel=foliageAtlasSample(forestPineAtlas,p/.75,dx/.75,dy/.75,w);
-  else texel=foliageAtlasSample(forestBroadAtlas,p/.75,dx/.75,dy/.75,w);
-  float shade=.69+.52*texel.r;
-  float coverage=smoothstep(.30,.72,texel.a);
+  if(mask>.94)texel=foliageAtlasSample(forestPineAtlas,p/1.6,dx/1.6,dy/1.6,w);
+  else texel=foliageAtlasSample(forestBroadAtlas,p/1.6,dx/1.6,dy/1.6,w);
+  float shade=.34+1.07*texel.r;
+  float cluster=mountainNoise((p.xz+p.y*vec2(.52,-.71))*3.2);
+  float coverage=smoothstep(.41,.82,texel.a+.77*(cluster-.52));
+  shade*=.55+.94*cluster;
   return vec3(mix(vec2(1.),vec2(shade,coverage),resolve),resolve);
 }
 `;
@@ -102,8 +111,8 @@ vec3 groundCanopy(vec3 p,float mask){
   if(mask<.001)return vec3(1.);
   vec4 cell=textureGrad(groundCanopyAtlas,q,dx,dy);
   float gx=cell.r*2.-1.,gz=cell.g*2.-1.;
-  vec2 light=mix(vec2(-.833,.372),vec2(-.445,-.873),groundNight);
-  float shade=clamp(.77+.36*cell.b-.42*dot(vec2(gx,gz),light)+.28*(cell.a-.5),.44,1.43);
+  vec2 light=mix(${SUN_GLSL}.xz,vec2(-.445,-.873),groundNight);
+  float shade=clamp(.71+.49*cell.b-.67*dot(vec2(gx,gz),light)+.38*(cell.a-.5),.41,1.49);
   vec3 pigment=mix(vec3(.89,1.015,1.08),vec3(1.13,1.025,.85),cell.a);
   return mix(vec3(1.),shade*pigment,mask);
 }
@@ -116,10 +125,13 @@ export function installLandscapeDetail(material,atlases=null,ground=null){
     if(atlases){shader.uniforms??={};shader.uniforms.forestBroadAtlas={value:atlases[0]};shader.uniforms.forestPineAtlas={value:atlases[1]};}
     shader.fragmentShader='varying vec3 vMountainPoint; varying float vMountainDetail; varying float vForestDetail;\n'+landscapeDetailGLSL+(atlases?foliageAtlasGLSL:'')+(ground?groundCanopyGLSL:'')+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       diffuseColor.rgb*=mountainDetail(vMountainPoint,vMountainDetail);
-      float forestBaseDetail=forestSurfaceDetail(vMountainPoint,vForestDetail);
+      ${atlases?'vec3 foliageCoverage=forestFoliageAtlas(vMountainPoint,vForestDetail);':''}
+      // The leaf atlas fully replaces analytic leaves when resolved. Pass
+      // a zero weight so that derivative setup stays in uniform control flow.
+      float forestBaseDetail=forestSurfaceDetail(vMountainPoint,${atlases?'foliageCoverage.z>=.999?0.:':''}vForestDetail);
       diffuseColor.rgb*=landscapeCanopyPatch(vMountainPoint,vForestDetail);
       ${ground?'diffuseColor.rgb*=groundCanopy(vMountainPoint,vGroundCover);':''}
-      ${atlases?'vec3 foliageCoverage=forestFoliageAtlas(vMountainPoint,vForestDetail); diffuseColor.rgb*=mix(forestBaseDetail,1.,foliageCoverage.z)*foliageCoverage.x; diffuseColor.a*=foliageCoverage.y;':'diffuseColor.rgb*=forestBaseDetail;'}`);
+      ${atlases?'diffuseColor.rgb*=mix(forestBaseDetail,1.,foliageCoverage.z)*foliageCoverage.x; diffuseColor.a*=foliageCoverage.y;':'diffuseColor.rgb*=forestBaseDetail;'}`);
   };
   material.customProgramCacheKey=()=> (atlases?'mountain-world-detail-v39-atlas':'mountain-world-detail-v39')+(ground?'|ground-canopy':'');
   return material;

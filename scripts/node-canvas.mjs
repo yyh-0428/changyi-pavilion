@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { createCanvas, CanvasElement, Image, ImageData, loadImage } from '@napi-rs/canvas';
 import * as THREE from 'three';
 import { SURFACE_ASSETS } from '../src/material-assets.js';
@@ -25,12 +26,12 @@ export function installCanvas() {
 }
 
 export async function loadPlaqueMap() {
-  const image = await loadImage(new URL('../public/textures/plaque-atlas.png', import.meta.url));
+  const image = await loadImage(fileURLToPath(new URL('../public/textures/plaque-atlas.png', import.meta.url)));
   const texture = new THREE.Texture(image);
   texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8; texture.needsUpdate = true;
   return texture;
 }
 
 export async function loadMaterialImages() {
-  return Object.fromEntries(await Promise.all(Object.entries(SURFACE_ASSETS).map(async ([kind, filename]) => [kind, await loadImage(new URL(`../public/textures/${filename}`, import.meta.url))])));
+  return Object.fromEntries(await Promise.all(Object.entries(SURFACE_ASSETS).map(async ([kind, filename]) => [kind, await loadImage(fileURLToPath(new URL(`../public/textures/${filename}`, import.meta.url)))])));
 }

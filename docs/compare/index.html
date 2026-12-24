@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="../seal.svg"><title>长衣亭 · V55 与 V56 画面对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#273b32;background:#f5f2ec;font:16px system-ui,"PingFang SC",sans-serif}main{margin:auto;width:min(96%,145vh,1600px);padding:18px 0}header,nav,footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}header,footer{justify-content:space-between}h1{font:600 24px "Songti SC",serif;margin:0}p{margin:0;font-size:14px;color:#645c51}nav{margin:15px 0}button{font:inherit;cursor:pointer;color:inherit;border:1px solid #d4cec1;padding:7px 14px;background:transparent;border-radius:5px}button[aria-pressed=true]{color:white;background:#324c42;border-color:#324c42}figure{margin:0;position:relative;overflow:hidden;aspect-ratio:1500/940;--x:50%;background:#e5e0d8}img{position:absolute;width:100%;inset:0}#before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}b{position:absolute;top:12%;font-size:14px;padding:6px 12px;background:#132823cf;color:white;font-weight:500}#left{left:0}#right{right:0}i{position:absolute;left:var(--x);height:100%;width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 6px #0004}i:after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;font:23px/38px sans-serif;width:38px;text-align:center;background:white;box-shadow:0 1px 7px #0002}
+input{position:absolute;opacity:0;cursor:ew-resize;inset:0;margin:0;width:100%;height:100%;touch-action:pan-y}figure:focus-within{outline:2px solid #867651;outline-offset:2px}footer{margin-top:14px}footer div{display:flex;gap:6px}@media(max-width:650px){nav{display:grid;grid-template-columns:repeat(2,1fr)}button{font-size:14px;padding:7px 5px}b{padding:3px 5px;font-size:12px}h1{font-size:20px}footer{gap:14px}footer div{width:100%}footer button{flex:1}}
+
+a{color:#245444;text-underline-offset:4px;font-size:14px}#speed{max-width:1088px;margin:55px auto;padding:32px 0;border-top:1px solid #cec7b9}section p{line-height:1.9;margin:12px 0}h2,h3{font-family:"Songti SC",serif}h3{margin:32px 0 12px}table{min-width:790px;border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #ded9cd}th:first-child{text-align:left}thead,tbody tr:last-child{background:#e7e6da}tbody tr:last-child{font-weight:600}.wrap{overflow:auto}.drop{color:#a13e25}.gain{color:#246d54}.links{display:flex;flex-wrap:wrap;gap:20px}#top{scroll-margin-top:20px}nav button{padding:7px 10px}
+.versions{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #d9d6c9}
+.versions a{color:#4a6457;text-decoration:none;font:14px/1.7 system-ui,sans-serif}
+.versions a:first-child{margin-right:auto}
+.versions a[aria-current],.versions a:hover{color:#873e28;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:690px){.versions a:first-child{width:100%}.versions a{font-size:13px}}
+</style><main><div class="versions" role="navigation" aria-label="选择对照版本"><a href="../index.html">← 进入长衣亭</a><a href="index.html" aria-current="page">V55 → V56</a><a href="v54-v55.html">V54 → V55</a><a href="v53-v54.html">V53 → V54</a><a href="v52-v53.html">V52 → V53</a><a href="v51-v52.html">V51 → V52</a></div><header id="top"><h1>长衣亭 · 松窗月影</h1><p>均衡画质　1500 × 940　同机位、同光照，暂停动态</p><a href="#speed">看渲染速度 ↓</a></header><nav></nav><figure><img id="after" alt="V56"><img id="before" alt="V55"><b id="left">V55 旧景</b><b id="right">V56 新景</b><i></i><input type="range" value="50" aria-label="左侧原版所占比例"></figure><footer><p id="note"></p><div><button data-x="100">只看 V55</button><button data-x="50">左右对照</button><button data-x="0">只看 V56</button></div></footer><section id="speed">
+<h2>V56　松窗月影</h2>
+<p>原先西廊和灌丛跨越整片庭园，镜头只看见一角时也会整批绘制。现在将草花、松针、竹叶按位置分块，近处保留细叶，远处复用轮廓。水下折射跳过岸上的草丛。水面被完全挡住时，连续两次检测不到水面像素才暂停倒影和水下绘制，镜头改变立即重算。</p>
+<p>拖动上方白线比较画面。下表是运行中的实测，帧率越高越流畅，P95 帧耗时越短，慢帧的停顿越轻。</p><h3>电脑　1440 × 900 · 均衡</h3><div class="wrap"><table><thead><tr><th>场景</th><th>V55 帧/秒</th><th>V56 帧/秒</th><th>变化</th><th>P95 毫秒 · 前 → 后</th><th>每帧三角面 · 万</th><th>每帧绘制调用</th></tr></thead><tbody><tr><th>临水观亭</th><td>17.0</td><td>37.8</td><td class="gain">+123.0%</td><td>69.0 → 39.8</td><td>1371 → 599</td><td>446 → 416</td></tr><tr><th>花间月洞</th><td>14.2</td><td>23.8</td><td class="gain">+68.2%</td><td>78.7 → 55.9</td><td>2212 → 917</td><td>482 → 530</td></tr><tr><th>疏影水廊</th><td>32.8</td><td>45.9</td><td class="gain">+40.2%</td><td>39.1 → 27.9</td><td>471 → 210</td><td>154 → 188</td></tr><tr><th>临池观鲤</th><td>45.7</td><td>53.6</td><td class="gain">+17.4%</td><td>33.6 → 31.9</td><td>697 → 211</td><td>133 → 124</td></tr><tr><th>锦鳞相随</th><td>58.8</td><td>60.1</td><td class="gain">+2.2%</td><td>21.2 → 19.4</td><td>503 → 187</td><td>94 → 86</td></tr><tr><th>一盏清茗</th><td>37.1</td><td>47.9</td><td class="gain">+29.2%</td><td>35.9 → 26.2</td><td>842 → 442</td><td>140 → 140</td></tr><tr><th>自动环绕</th><td>15.8</td><td>22.7</td><td class="gain">+43.4%</td><td>71.5 → 57.2</td><td>1820 → 943</td><td>565 → 664</td></tr><tr><th>七场景均值</th><td>31.6</td><td>41.7</td><td class="gain">+31.9%</td><td>49.9 → 36.9</td><td>1131 → 501</td><td>288 → 307</td></tr></tbody></table></div><h3>手机竖屏模拟　390 × 844 · 流畅</h3><div class="wrap"><table><thead><tr><th>场景</th><th>V55 帧/秒</th><th>V56 帧/秒</th><th>变化</th><th>P95 毫秒 · 前 → 后</th><th>每帧三角面 · 万</th><th>每帧绘制调用</th></tr></thead><tbody><tr><th>临水观亭</th><td>40.8</td><td>48.6</td><td class="gain">+19.2%</td><td>34.0 → 30.9</td><td>748 → 369</td><td>232 → 251</td></tr><tr><th>花间月洞</th><td>31.6</td><td>47.0</td><td class="gain">+48.8%</td><td>40.1 → 34.1</td><td>1317 → 522</td><td>248 → 246</td></tr><tr><th>疏影水廊</th><td>47.3</td><td>60.1</td><td class="gain">+27.2%</td><td>28.0 → 20.2</td><td>943 → 323</td><td>130 → 130</td></tr><tr><th>临池观鲤</th><td>54.2</td><td>59.7</td><td class="gain">+10.1%</td><td>27.2 → 20.5</td><td>929 → 322</td><td>140 → 139</td></tr><tr><th>锦鳞相随</th><td>60.0</td><td>60.0</td><td class="gain">+0.1%</td><td>20.1 → 18.4</td><td>387 → 154</td><td>84 → 72</td></tr><tr><th>一盏清茗</th><td>58.9</td><td>60.1</td><td class="gain">+2.1%</td><td>22.4 → 20.6</td><td>584 → 308</td><td>104 → 109</td></tr><tr><th>自动环绕</th><td>38.1</td><td>36.2</td><td class="drop">-5.0%</td><td>36.4 → 36.8</td><td>1319 → 652</td><td>418 → 451</td></tr><tr><th>七场景均值</th><td>47.3</td><td>53.1</td><td class="gain">+12.4%</td><td>29.8 → 25.9</td><td>890 → 379</td><td>194 → 200</td></tr></tbody></table></div>
+<h3>怎么看这些数字</h3>
+<p>同一台 Apple M5、Chrome 159 无头模式，逐个打开离线成品，固定夕照。每个场景先等转场结束，再预热 16 帧，连续测量至少 3.5 秒。第二轮颠倒两个版本的运行先后。表中各项取两轮平均，末行对七个场景等权平均。统计包括倒影、折射和阴影，未计入启动加载。P95 指 95% 的帧间隔不超过该数值。百分比由未四舍五入的均值计算。</p>
+<p>桌面两版均用 1440 × 900 主画面。V56 均衡档把主画面多重采样从 4 次调到 2 次，反射与折射分辨率系数从 0.64 和 0.76 调到 0.60 和 0.74。精细档保留 4 次采样。流畅档两版均为 643 × 1392 实际渲染、2 次采样。细小花穗、远处投影会随档位简化。</p>
+<p>分块增加了部分场景的绘制调用。手机模拟下自动环绕约慢 5%，移动时必须为新视角重新绘制水面。手机测试使用电脑显卡和触屏模拟，无法据此推断真机温度、内存或帧率。设备负载持续偏高时，自动档会降分辨率，待运行稳定后恢复。</p>
+<h3>历版对照</h3><div class="links"><a href="v51-v52.html">V51 → V52</a><a href="v52-v53.html">V52 → V53</a><a href="v53-v54.html">V53 → V54</a><a href="v54-v55.html">V54 → V55</a></div><p>点击版本号，查看同一机位在两次交付时的画面。</p><div class="links"><a href="#top">回到画面对照 ↑</a><a href="../index.html">进入长衣亭 ↗</a></div></section></main>
+<script>
+const scenes=[
+  [
+    "月洞寻幽",
+    "看门头的叠涩、滴水、青砖立柱和墙裙，光线随挑檐收进墙面。",
+    "images/9104420f19075c1f4197.webp",
+    "images/e51d8afa8d6995ec6679.webp"
+  ],
+  [
+    "梅径拾光",
+    "原先的三列等宽铺板已改为错缝青石，黑白卵石沿两侧铺出梅花。",
+    "images/03f891664d88b13a60f1.webp",
+    "images/cfb7dcee4db90e0d67e0.webp"
+  ],
+  [
+    "疏影水廊",
+    "廊下增加木托、花格、分段石基，檐口可以看见筒瓦端头。",
+    "images/dbf8085cd077674edc41.webp",
+    "images/55c06753e79f0b88bab6.webp"
+  ],
+  [
+    "檐下听风",
+    "看匾额两侧，六面额枋补上了石绿底和细金回纹。",
+    "images/87330b6775369f3b8239.webp",
+    "images/863120ed8179aff6ce0f.webp"
+  ],
+  [
+    "低处水线",
+    "看画面最下方。低机位倒影曾沿屏幕边缘拉成竖条，现在按视线与静水面的交点取样。",
+    "images/f6902c13261534ac4daa.webp",
+    "images/a2d8e9623fd9d3bdbf8d.webp"
+  ],
+  [
+    "锦鳞相随",
+    "鱼鳞亮度随折入水中的光线变化，鱼身上方能看见天空和屋檐。",
+    "images/275c7b77c25e3bc04a68.webp",
+    "images/5dc7375027a660051ea4.webp"
+  ],
+  [
+    "临池观鲤",
+    "从荷叶到鱼群，比较倒影、透光、水色和受光面的交界。",
+    "images/1d12c1e2a2bae515accc.webp",
+    "images/5fbb546cb81579fba967.webp"
+  ],
+  [
+    "月下观鲤",
+    "观察暗处的鳍和水中灯影。这里暂停了游动，便于对照。",
+    "images/7b3c6b49da4bec6609b6.webp",
+    "images/71655baa1f45b8c3f33d.webp"
+  ],
+  [
+    "花间月洞",
+    "同一个月夜，对照墙根、嵌石路边和门框内的光。",
+    "images/f48e0b1f2b0a39d30792.webp",
+    "images/c1335571294c5bdc3c7c.webp"
+  ],
+  [
+    "临水观亭",
+    "对照首屏的水廊、亭檐、近岸和波光。",
+    "images/728bb7f4ac1fc33df8dd.webp",
+    "images/2488839a41a5d24826b7.webp"
+  ]
+];
+const q=s=>document.querySelector(s),r=q('input');
+function place(x){r.value=x;q('figure').style.setProperty('--x',x+'%');q('#left').hidden=x<20;q('#right').hidden=x>80;q('i').hidden=x==0||x==100;document.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x==x))}
+r.oninput=()=>place(+r.value);
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>place(+b.dataset.x));
+scenes.forEach(([name,note,a,b],j)=>{const t=document.createElement('button');t.textContent=name;q('nav').append(t);t.onclick=()=>{q('#before').src=a;q('#after').src=b;q('#before').alt=name+' · V55';q('#after').alt=name+' · V56';q('#note').textContent=note;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===t));}});
+q('nav button').click();place(50);
+</script></html>

@@ -2,7 +2,7 @@
 // the main/water/shadow passes, and uses a bounded extra-triangle budget.
 const variants=new WeakMap();
 export const PLANT_DETAIL_BUDGET=950000;
-export function registerPlantMesh(mesh,low,high,medium=high,diameter=.055){variants.set(mesh,{low,medium,high,diameter});}
+export function registerPlantMesh(mesh,low,high,medium=high,diameter=.055,far=low){variants.set(mesh,{low,medium,high,diameter,far});}
 export function plantDetailAt(distance,bufferHeight,fov,previous=false){
   const footprint=.055*bufferHeight/(2*Math.tan(fov*Math.PI/360)*Math.max(.2,distance));
   return footprint>(previous?8:11);
@@ -32,13 +32,15 @@ export function createPlantLOD(root){
     for(const mesh of meshes){const v=variants.get(mesh),box=mesh.boundingBox,geometries=[v.low,v.medium,v.high],faces=g=>(g.index?.count??g.attributes.position.count)/3;
       const costs=geometries.map(g=>Math.max(0,faces(g)-faces(v.low))*mesh.count);records.push({id:records.length,group,mesh,box,v,costs,geometries,tier:0});}
   });
-  return {update(camera,bufferHeight){
+  return {mirrorEntries:records.map(r=>({mesh:r.mesh,simple:r.v.far})),update(camera,bufferHeight,fine=false){
     let changed=false,requested=0;
     const p=camera.position,lens=2*Math.tan(camera.fov*Math.PI/360);
     for(const r of records){
       const g=r.group.position,b=r.box,x=p.x-g.x,y=p.y-g.y,z=p.z-g.z;
       const distance=Math.max(.2,Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.y-y,0,y-b.max.y),Math.max(b.min.z-z,0,z-b.max.z)));
-      r.wanted=tierForFootprint(r.v.diameter*bufferHeight/(lens*distance),r.tier);
+      const px=r.v.diameter*bufferHeight/(lens*distance);
+      r.distant=px<(fine?(r.distant?3.35:2.8):(r.distant?5.05:4.10));
+      r.wanted=tierForFootprint(px,r.tier);
       r.priority=r.v.diameter/distance;
       requested+=r.costs[r.wanted];
     }
@@ -48,8 +50,9 @@ export function createPlantLOD(root){
     used=limited?limited.used:requested;
     for(const r of records){
       const tier=limited?limited.result.get(r.id):r.wanted;
-      if(tier!==r.tier){r.tier=tier;r.mesh.geometry=r.geometries[tier];changed=true;}
+      const next=r.distant?r.v.far:r.geometries[tier];
+      if(next!==r.mesh.geometry){r.tier=tier;r.mesh.geometry=next;changed=true;}
     }
     return changed;
-  },stats(){return {trees,nearDetail:records.filter(r=>r.tier>0).length,macroRegions:records.filter(r=>r.tier===2).length,extraTriangles:used,budget:PLANT_DETAIL_BUDGET};}};
+  },stats(){return {trees,distant:records.filter(r=>r.distant).length,nearDetail:records.filter(r=>r.tier>0).length,macroRegions:records.filter(r=>r.tier===2).length,extraTriangles:used,budget:PLANT_DETAIL_BUDGET};}};
 }

@@ -1,10 +1,11 @@
+import {SUN_GLSL} from './scenic-composition.js';
 // World-fixed terrain-following moisture transport. The solved scalar is the
 // near-ground droplet loading, not a claimed Navier-Stokes weather simulation.
 // Semi-Lagrangian advection uses a steady terrain-deflected velocity field;
 // condensation replenishes cool depressions and evaporation clears the edges.
 import {surfaceAt} from './distant-landscape.js';
 import {MIST_CELLS} from './valley-mist-v40.js';
-export const FLOW_SIZE=160, FLOW_EXTENT=280, FLOW_STEP=.8, HEIGHT_MIN=-8, HEIGHT_RANGE=80, MAX_EXTINCTION=.055;
+export const FLOW_SIZE=160, FLOW_EXTENT=280, FLOW_STEP=.8, HEIGHT_MIN=-8, HEIGHT_RANGE=80, MAX_EXTINCTION=.023;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const spacing=2*FLOW_EXTENT/FLOW_SIZE;
@@ -95,17 +96,31 @@ float flowOpticalDepth(vec3 eye,vec3 dir,float limit,float night){
  lo=covered.x;hi=covered.y;if(hi<=lo)return 0.;
  int count=int(clamp(ceil((hi-lo)/3.5),1.,64.));float ds=(hi-lo)/float(count),tau=0.;
  for(int i=0;i<64;i++){if(i>=count||tau>5.)break;tau+=flowDensity(eye+dir*(lo+(float(i)+.5)*ds))*ds;}
- return tau*mix(1.,1.22,night);
+ return tau*mix(1.,1.08,night);
 }
 vec3 valleyMist(vec3 surface,vec3 eye,vec3 dir,float limit,float night){
- float tau=flowOpticalDepth(eye,dir,limit,night);vec3 l=mix(vec3(-.833,.408,.372),vec3(-.445,.199,-.873),night);
- float phase=pow(max(0.,dot(dir,l)),4.);vec3 source=mix(vec3(.255,.305,.330),vec3(.023,.039,.055),night)+mix(vec3(.100,.060,.020),vec3(.008,.014,.020),night)*phase;
+ float tau=flowOpticalDepth(eye,dir,limit,night);vec3 l=mix(${SUN_GLSL},vec3(-.445,.199,-.873),night);
+ float phase=pow(max(0.,dot(dir,l)),4.);vec3 source=mix(vec3(.36,.342,.322),vec3(.023,.039,.055),night)+mix(vec3(.166,.061,.006),vec3(.008,.014,.020),night)*phase;
  return mix(source,surface,exp(-tau));
 }`;
 export function mistNightSky(fragment){const anchor='gl_FragColor=vec4(atmosphere.rgb+celestial*atmosphere.a,1.0);';if(!fragment.includes(anchor))throw Error('Night sky composite changed');return valleyFlowGLSL+fragment.replace(anchor,'gl_FragColor=vec4(valleyMist(atmosphere.rgb+celestial*atmosphere.a,cameraPosition,d,1200.,1.),1.0);');}
 export const mistDaySkyFragment=valleyFlowGLSL+/* glsl */`
  varying vec3 skyRay;uniform samplerCube skyProbe;
- void main(){vec3 d=normalize(skyRay);gl_FragColor=vec4(valleyMist(textureCube(skyProbe,d).rgb,cameraPosition,d,1200.,0.),1.);
+ void main(){
+   vec3 d=normalize(skyRay);
+   vec4 probe=textureCube(skyProbe,weatherRay(d));
+   // Angular coverage, in linear HDR before exposure. The mirror pass also
+   // uses this direction and the same transmissivity through the clouds.
+   float arc=length(d-${SUN_GLSL});
+   float aa=max(.0001,.55*fwidth(arc));
+   float disk=1.-smoothstep(.0105-aa,.0105+aa,arc);
+   vec3 corona=vec3(1.,.44,.099)*(.85*exp(-arc*16.)+3.5*exp(-arc*65.));
+   vec3 sun=vec3(32.,18.,8.)*disk+corona;
+   float streaks=sin(d.x*18.+d.y*31.)*.009+sin(d.z*37.+d.x*12.)*.006;
+   float high=smoothstep(.12,.395,d.y+streaks);
+   probe.rgb*=mix(vec3(.95,.85,.8),vec3(.72,.86,1.09),high);
+   probe.rgb+=vec3(.33,.099,.025)*(1.-smoothstep(.07,.235,d.y))*exp(-arc*2.3);
+   gl_FragColor=vec4(valleyMist(probe.rgb+sun*probe.a,cameraPosition,d,1200.,0.),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`;

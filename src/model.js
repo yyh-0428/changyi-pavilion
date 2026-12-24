@@ -1,7 +1,28 @@
+import {beamInlay} from './vermilion.js';
+import {gateCarving} from './threshold.js';
+import {buildWalk} from './paved-walk.js';
+import {dressGround} from './bank-litter.js';
+import {plantWaterfront} from './willow-bank.js';
+import {carveBay,bridgeRails} from './carved-rails.js';
+import {addDrift} from './peach-drift.js';
+import {addMetalwork,packFittings} from './metalwork.js';
+import {addSpringTree} from './spring-peach.js';
+import {addWestGarden} from './west-garden.js';
+import {addPeakLamp} from './peak-lamp.js';
+import {addCourtPlanting} from './court-planting.js';
+import {sculptCourt} from './garden-relief.js';
+import {plantGrass} from './grass-patches.js';
+import {addFootings} from './court-stone.js';
+import {lampSites,landing} from './court-layout.js';
+import {dressLantern,shadeGauze} from './silk.js';
+import {blossomLamp} from './spring-pattern.js';
+import {inscription} from './gilding.js';
+import {eaveEnds} from './eaves.js';
 import * as THREE from 'three';
+import { shoreRock, setShoreCluster, bankShelter, dressOuterBank } from './shore-rock.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clayTileGeometry, meadowTexture, grassClumpGeometry } from './detail-geometry.js';
-import { clipToHexagon, pavingStoneGeometry, columnBaseGeometry, timberColumnGeometry, bracketArmGeometry, bridgeHeight, archStoneGeometry, hexRingGeometry, joinedLatticeGeometry, dressedPathSlabGeometry as pathSlabGeometry, beveledBoxGeometry, miterHexBeam } from './architecture-geometry.js';
+import { clayTileGeometry, meadowTexture } from './detail-geometry.js';
+import { collarGeometry, PAVING_TOP, clipToHexagon, pavingStoneGeometry, columnBaseGeometry, timberColumnGeometry, bracketArmGeometry, bridgeHeight, archStoneGeometry, hexRingGeometry, dressedPathSlabGeometry as pathSlabGeometry, beveledBoxGeometry, miterHexBeam } from './architecture-geometry.js';
 import { roofPoint, roofTileSectors, tileElevation, hipTileBeddingGeometry, ROOF_COLOR_SCALE } from './roof-geometry.js';
 import { CLOTH_HEIGHT, CLOTH_TIE_Y, clothProfile, clothWave, clothShader } from './cloth.js';
 import { standardizeSurfaceMaterials } from './materials.js';
@@ -11,6 +32,7 @@ import { createBedGrid, gridBounds } from './pond-bed.js';
 import { finishSurfaces, timberUV } from './surface-finishing.js';
 import { installTimberCuts } from './timber-rendering-v20.js';
 import { joineryBevel } from './solid-box-v20.js';
+import {addSpandrels} from './eave-joinery.js';
 import { addPavilionCraft } from './pavilion-craft.js';
 import { batchModel, modelMetrics } from './model-optimization.js';
 import { refineMoonGate } from './moon-gate.js';
@@ -18,7 +40,10 @@ import { addGardenDetails } from './garden-details.js';
 import { createMeadowLayout } from './meadow-layout.js';
 import { addPeachGarden } from './peach-tree.js';
 import { PEACH_SITES } from './plant-layout.js';
-import { createMeadowMaterial } from './meadow-rendering.js';
+import {addLotus} from './lotus-garden.js';
+import {addGardenStones} from './garden-stones.js';
+import { groundPlan } from './garden-sites.js';
+import { createMeadowMaterial, blendBank } from './meadow-rendering.js';
 import { addBridgeVault, paperShellGeometry, createLanternEmission } from './craft-rendering-v19.js';
 import { lanternPoint } from './craft-detail-v19.js';
 import { addGiftBoat } from './boat-v30.js';
@@ -44,7 +69,10 @@ function plaqueTexture() {
   return texture;
 }
 
-function rockGeometry(radius) {
+function rockGeometry(radius,cluster) {
+  // The outer bank establishes the original model's bounding box. For
+  // the near shore retain its random draw so the planting plan stays put.
+  if(cluster!==undefined){ random();return shoreRock(radius,cluster); }
   const geometry = new THREE.IcosahedronGeometry(radius, 2);
   const positions = geometry.attributes.position;
   const phase = random() * 10;
@@ -65,25 +93,29 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
   const pavilion = new THREE.Group(); pavilion.name = '六角重檐亭'; root.add(pavilion);
   const garden = new THREE.Group(); garden.name = '临水桃花庭'; root.add(garden);
   const surfaces = createArchitecturalSurfaces(surfaceImages);
-  const meadowMap = meadowTexture();
+  const path = new THREE.CatmullRomCurve3([v(0, .012, 11.05), v(0,.015,11.53), v(.20,.022,12.385), v(1.04,.028,13.35), v(2.7, .03, 14.8), v(4.7, .03, 16.3), v(6.4, .03, 19.6), v(7.3, .03, 24.4), v(landing.x,.03,landing.z)]);
+  const pathPoints=path.getSpacedPoints(200), cover=groundPlan(pathPoints);
+  const meadowMap = meadowTexture(cover);
   const pondSurfaces={sediment:createSurface('sediment'),stone:surfaces.stone};
   const mats = {
-    wood: new THREE.MeshStandardMaterial({ color: '#96604b', ...surfaces.wood, normalScale: new THREE.Vector2(.58, .58), roughness: 1 }),
-    darkWood: new THREE.MeshStandardMaterial({ color: '#5b4435', ...surfaces.wood, normalScale: new THREE.Vector2(.48, .48), roughness: 1 }),
-    stone: new THREE.MeshStandardMaterial({ color: '#c4c5b9', ...surfaces.stone, normalScale: new THREE.Vector2(.74, .74), roughness: 1 }),
-    stoneDark: new THREE.MeshStandardMaterial({ color: '#838f82', ...surfaces.stone, normalScale: new THREE.Vector2(.60, .60), roughness: 1 }),
-    tile: new THREE.MeshStandardMaterial({ color: '#515959', ...surfaces.tile, normalScale: new THREE.Vector2(.62, .62), roughness: 1 }),
-    tileLight: new THREE.MeshStandardMaterial({ color: '#687273', ...surfaces.tile, normalScale: new THREE.Vector2(.55, .55), roughness: 1 }),
+    wood: new THREE.MeshPhysicalMaterial({ clearcoat:.21,clearcoatRoughness:.38,color: '#ac5033', ...surfaces.wood, normalScale: new THREE.Vector2(.84, .84), roughness: .83 }),
+    darkWood: new THREE.MeshPhysicalMaterial({ clearcoat:.27,clearcoatRoughness:.31,color: '#633f30', ...surfaces.wood, normalScale: new THREE.Vector2(.69, .69), roughness: .75 }),
+    stone: new THREE.MeshStandardMaterial({ color: '#e0daca', ...surfaces.stone, normalScale: new THREE.Vector2(.53,.53), roughness: .96 }),
+    stoneDark: new THREE.MeshStandardMaterial({ color: '#96988e', ...surfaces.stone, normalScale: new THREE.Vector2(.69,.69), roughness: 1 }),
+    bankRock: new THREE.MeshStandardMaterial({color:'#a2a499',...(surfaces.crag??surfaces.stone),normalScale:new THREE.Vector2(.87,.87),roughness:1}),
+    tile: new THREE.MeshStandardMaterial({ color: '#5a6d73', ...surfaces.tile, normalScale: new THREE.Vector2(.43,.43), roughness: .85 }),
+    tileLight: new THREE.MeshStandardMaterial({ color: '#788587', ...surfaces.tile, normalScale: new THREE.Vector2(.45,.45), roughness: .82 }),
     tileDark: new THREE.MeshStandardMaterial({ color: '#353b37', roughness: .8 }),
-    brass: new THREE.MeshStandardMaterial({ color: '#9e895b', roughness: .58, metalness: .72 }),
-    soil: new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 1, map: meadowMap, bumpMap: meadowMap, bumpScale: .025 }),
-    bark: new THREE.MeshStandardMaterial({ color: '#8b8073', ...surfaces.bark, normalScale: new THREE.Vector2(.82, .82), roughness: 1 }),
+    brass: new THREE.MeshStandardMaterial({ color: '#d7ad6c', ...surfaces.patina, roughness: .54, metalness: .84 }),
+    soil: new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 1, map: meadowMap, normalMap: pondSurfaces.sediment.normalMap, normalScale: new THREE.Vector2(.46,.46) }),
+    bark: new THREE.MeshStandardMaterial({ color: '#907f6d', ...surfaces.bark, normalScale: new THREE.Vector2(.82, .82), roughness: 1 }),
     leaf: new THREE.MeshStandardMaterial({ color: '#71886b', roughness: .85, side: THREE.DoubleSide }),
     lantern: new THREE.MeshStandardMaterial({ color: '#eedcaf', ...surfaces.paper, roughness: .92, emissive: '#ffbf70', emissiveMap: createLanternEmission(), emissiveIntensity: .25 }),
   };
   for (const [name, material] of Object.entries(mats)) material.name = name;
   const endgrain = new THREE.MeshStandardMaterial({ name: '木端面', color: '#956f51', ...surfaces.endgrain, normalScale: new THREE.Vector2(.40, .40), roughness: 1 });
-  const bambooRib = new THREE.MeshStandardMaterial({name:'悬灯·烟褐竹骨',color:'#795438',roughness:.77});
+  const bambooRib = new THREE.MeshStandardMaterial({name:'悬灯·烟褐竹骨',color:'#8b563b',roughness:.77,vertexColors:true});
+  const eavePlacements=[];
   const lanterns = [], lightPositions = [], curtainTies = [], clothTime = { value: 0 };
   const detailCounts = { roofTiles: 0, ridgeCaps: 0, branches: 0, leaves: 0, blossoms: 0, pavingStones: 0 };
 
@@ -145,13 +177,20 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
   }
   function tube(points, radius, material, parent = pavilion, tubularSegments = 24, radialSegments = 6) {
     const curve = new THREE.CatmullRomCurve3(points);
-    return mesh(new THREE.TubeGeometry(curve, tubularSegments, radius, radialSegments, false), material, null, parent);
+    const geometry=new THREE.TubeGeometry(curve,tubularSegments,radius,radialSegments,false);
+    if(material===mats.wood||material===mats.darkWood||material===mats.stone){
+      const uv=geometry.attributes.uv,wood=material!==mats.stone;
+      const turns=Math.max(1,Math.round(TAU*radius/(wood?.48:.78)));
+      const length=curve.getLength()/(wood?1.97:.78);
+      for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getY(k)*turns,uv.getX(k)*length);
+    }
+    return mesh(geometry,material,null,parent);
   }
   function meadowUV(geometry) {
     const { position, uv } = geometry.attributes;
     geometry.computeBoundingBox();
     const top=geometry.boundingBox.max.y,colors=[];
-    for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / 64 + .5, -position.getZ(i) / 64 + .5);
+    for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / 64 + .5, -position.getZ(i) / 64 + .75);
     for (let i=0;i<position.count;i++) {
       // Submerged bank faces are damp earth, not a green turf skin. The flat
       // lawn keeps its original map and colour, with grass rooted above it.
@@ -165,7 +204,8 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
   for (const [radius, height, y, mat] of [[4.18, .26, .03, mats.stoneDark], [4.02, .34, .32, mats.stone], [3.91, .12, .55, mats.stone], [3.87, .06, .64, mats.stoneDark]]) {
     cylinder(radius, radius + .025, height, 0, y, 0, mat, 6).rotation.y = Math.PI / 6;
   }
-  for (let i = 0; i < 3; i++) box(2.25 + i * .1, .18, .58, 0, .49 - i * .18, 3.6 + i * .49, mats.stone);
+  // The podium stair is fitted below, together with the bridge and its landings.
+  pavilion.children.at(-1).userData.priorSurfaceCount=3;
 
   // Running-bond slabs stop exactly at the hexagonal margin; joints expose the bed.
   for (let row = -6; row <= 5; row++) for (let column = -4; column <= 4; column++) {
@@ -175,7 +215,7 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
       new THREE.Vector2(x + 1.034, z + .614), new THREE.Vector2(x + .006, z + .614),
     ], 3.74);
     if (points.length < 3 || Math.abs(THREE.ShapeUtils.area(points)) < .001) continue;
-    mesh(pavingStoneGeometry(points), mats.stone, v(0, .671, 0)).name = '六角裁边·错缝铺石';
+    mesh(pavingStoneGeometry(points), mats.stone, v(0, PAVING_TOP-.012, 0)).name = '六角裁边·错缝铺石';
     detailCounts.pavingStones++;
   }
 
@@ -187,23 +227,22 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
   mesh(hexRingGeometry(3.14, .095, .105), mats.darkWood, v(0, 3.96, 0)).name = '额枋';
   for (let i = 0; i < 6; i++) {
     const p = corners[i], q = corners[(i + 1) % 6];
-    mesh(baseGeometry, mats.stone, v(p.x, .69, p.z)).name = '柱础·鼓墩与收分';
+    mesh(baseGeometry, mats.stone, v(p.x, PAVING_TOP, p.z)).name = '柱础·鼓墩与收分';
     mesh(columnGeometry, mats.wood, v(p.x, .95, p.z)).name = '木柱·微鼓收分';
-    cylinder(.186, .186, .055, p.x, 1.04, p.z, mats.brass, 24);
-    cylinder(.184, .184, .08, p.x, 4.17, p.z, mats.brass, 24);
+    mesh(collarGeometry(.181,.052),mats.brass,v(p.x,1.029,p.z)).name='箍脚·卷边铜箍';
+    mesh(collarGeometry(.149,.071),mats.brass,v(p.x,4.12,p.z)).name='箍头·卷边铜箍';
     for (const [start, end] of [[p, q], [q, p]]) {
       const direction = end.clone().sub(start).normalize();
       beam(v(start.x, 3.5, start.z), v(start.x + direction.x * .64, 4.21, start.z + direction.z * .64), .105, .13);
       const bracketShape = new THREE.Shape();
       bracketShape.moveTo(0, 0); bracketShape.lineTo(.65, 0);
-      bracketShape.bezierCurveTo(.57, -.14, .32, -.15, .15, -.43); bracketShape.lineTo(0, -.43); bracketShape.closePath();
-      const bracket = mesh(timberUV(new THREE.ExtrudeGeometry(bracketShape, { depth: .09, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, steps: 1 }),'x'), mats.wood, v(start.x + direction.x * .06, 4.05, start.z + direction.z * .06));
+      bracketShape.lineTo(.65,-.098);
+      bracketShape.bezierCurveTo(.61,-.162,.543,-.069,.492,-.151);
+      bracketShape.bezierCurveTo(.421,-.267,.292,-.154,.254,-.323);
+      bracketShape.bezierCurveTo(.23,-.435,.157,-.339,.128,-.455);
+      bracketShape.lineTo(0, -.455); bracketShape.closePath();
+      const bracket = mesh(timberUV(new THREE.ExtrudeGeometry(bracketShape, { depth: .10, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 2, curveSegments: 5, steps: 1 }).translate(0,0,-.05),'x'), mats.wood, v(start.x + direction.x * .06, 4.05, start.z + direction.z * .06));
       bracket.rotation.y = -Math.atan2(direction.z, direction.x);bracket.name='梁柱·曲线雀替';
-    }
-    for (let j = 1; j < 12; j++) {
-      const point = p.clone().lerp(q, j / 12);
-      const fret = box(.036, .21, .045, point.x, 4.09, point.z, j % 3 === 0 ? mats.brass : mats.wood);
-      fret.rotation.y = -i * TAU / 6;
     }
     const angle = i * TAU / 6;
     for (let tier = 0; tier < 3; tier++) {
@@ -228,11 +267,7 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
         const post = box(.066, .490, .066, r.x, 1.295, r.z);
         post.rotation.y = -Math.atan2(q.z-p.z, q.x-p.x); post.name = '栏杆·入榫立棂';
       }
-      for (let j = 0; j < 6; j++) {
-        const a = insetP.clone().lerp(insetQ, j / 6), b = insetP.clone().lerp(insetQ, (j + 1) / 6);
-        const fret = mesh(joinedLatticeGeometry(a.distanceTo(b) - .026, .505), mats.darkWood, v((a.x + b.x) / 2, 1.295, (a.z + b.z) / 2));
-        fret.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); fret.name = '裁口拼接花格';
-      }
+      carveBay({p:insetP,q:insetQ,beam,mesh,mats});
       const bp = p.clone().multiplyScalar(.86), bq = q.clone().multiplyScalar(.86);
       const seat = beam(v(bp.x, 1.16, bp.z), v(bq.x, 1.16, bq.z), .38, .1, mats.darkWood);
       miterHexBeam(seat.geometry, bp.distanceTo(bq)); seat.name = '坐凳·转角合榫座板';
@@ -313,13 +348,11 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
         const facing = end.clone().sub(position(sector, .995, column / ridgeCount)).normalize();
         const radius = outer / ridgeCount * .29;
         end.y += tileElevation(.5, 1, false, outer / ridgeCount) - radius;
-        const face = cylinder(radius, radius, .024, ...end.toArray(), mats.tileLight, 16);
-        face.quaternion.setFromUnitVectors(v(0, 1, 0), facing);
-        const seal = mesh(new THREE.TorusGeometry(radius * .64, .005, 4, 12), mats.tileDark, end.clone().addScaledVector(facing, .014));
-        seal.quaternion.setFromUnitVectors(v(0, 0, 1), facing);
+        eavePlacements.push({end,facing,radius});
       }
       const edge = Array.from({ length: 25 }, (_, j) => position(sector, 1, j / 24).add(v(0, -.11, 0)));
-      tube(edge, .052, mats.darkWood, pavilion, 30, 8);
+      // Reserve the original surface-variation sequence after instancing.
+      tube(edge, .052, mats.darkWood, pavilion, 30, 8).userData.priorSurfaceCount=ridgeCount-1;
       tube(edge.map(p => p.clone().add(v(0, -.078, 0))), .025, mats.darkWood, pavilion, 30, 6);
       const hipPieces = outer > 3 ? 22 : 16;
       for (let j = 0; j < hipPieces; j++) {
@@ -340,11 +373,7 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
       }
       for (let j = 1; j < 17; j++) {
         const rafter = Array.from({ length: 10 }, (_, k) => position(sector, .05 + k / 9 * .92, j / 17).add(v(0, -.12, 0)));
-        const rafterMesh = tube(rafter, .035, mats.wood, pavilion, 18, 6);
-        // TubeGeometry runs u along the timber; rotate it into the grain's v axis.
-        const rafterUV = rafterMesh.geometry.attributes.uv;
-        const rafterLength = new THREE.CatmullRomCurve3(rafter).getLength();
-        for (let k = 0; k < rafterUV.count; k++) rafterUV.setXY(k, rafterUV.getY(k), rafterUV.getX(k) * rafterLength / 2);
+        tube(rafter, .035, mats.wood, pavilion, 18, 6);
         const end = rafter.at(-1), direction = end.clone().sub(rafter.at(-2)).normalize();
         const cut = mesh(new THREE.CircleGeometry(.0345, 12), endgrain, end.clone().addScaledVector(direction, .0007));
         cut.quaternion.setFromUnitVectors(v(0, 0, 1), direction); cut.name = '椽头·木材年轮端面';
@@ -366,20 +395,26 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
   buildRoof(1.0, 4.66, 4.48, 1.94, 27);
   cylinder(1.21, 1.36, .48, 0, 6.22, 0, mats.wood, 6).rotation.y = Math.PI / 6;
   buildRoof(.20, 2.49, 6.12, 1.81, 17);
-  for (const [r, h, y] of [[.235, .10, 7.95], [.12, .16, 8.07], [.16, .07, 8.17]]) cylinder(r, r * 1.05, h, 0, y, 0, mats.tileLight);
-  mesh(new THREE.SphereGeometry(.09, 16, 12), mats.tileLight, v(0, 8.27, 0));
-  cylinder(0, .045, .12, 0, 8.37, 0, mats.tileLight);
-
+  cylinder(.235,.244,.10,0,7.95,0,mats.tileLight).userData.priorSurfaceCount=4;
+  pavilion.add(eaveEnds(eavePlacements,mats.tileLight));
+  detailCounts.eaveEnds=eavePlacements.length;
   const plaque = box(1.62, .53, .08, 0, 3.95, 2.81, mats.darkWood);
   plaque.name = '长衣亭匾额';
-  const plaqueFace = mesh(new THREE.PlaneGeometry(1.55, .48), new THREE.MeshStandardMaterial({ name: '匾额', map: plaqueMap || plaqueTexture(), roughness: .65 }), v(0, 3.95, 2.855));
+  const plaqueFace = mesh(new THREE.PlaneGeometry(1.55, .48), new THREE.MeshStandardMaterial({ name: '匾额', map: plaqueMap || plaqueTexture(), roughness: .48 }), v(0, 3.95, 2.855));
   plaqueFace.name = '长衣亭题字';
+  const strokes=inscription(plaqueFace.material.map);
+  if(strokes){
+    const gold=new THREE.MeshStandardMaterial({name:'匾额·贴金浮字',color:'#f5d58c',metalness:.48,roughness:.31});
+    mesh(strokes,gold,v(0,3.95,2.855)).name='长衣亭·贴金行笔';
+  }
   for (const x of [-.62, .62]) box(.025, .15, .035, x, 4.25, 2.8, mats.brass);
+  detailCounts.spandrels=addSpandrels({mesh,mats,corners});
   detailCounts.craft = addPavilionCraft({ mesh, box, beam, cylinder, tube, mats, endgrain, corners });
 
-  const clothMaterial = new THREE.MeshPhysicalMaterial({ name: '轻纱', color: '#ecebda', ...surfaces.linen, normalScale: new THREE.Vector2(.3, .3), side: THREE.DoubleSide, transparent: true, opacity: .79, roughness: 1, sheen: .7, sheenColor: new THREE.Color('#fff4e4'), depthWrite: false });
+  const clothMaterial = new THREE.MeshPhysicalMaterial({ name: '轻纱', color: '#f4e8d3', ...surfaces.linen, normalScale: new THREE.Vector2(.26,.26), side: THREE.DoubleSide, transparent: true, opacity: .58, roughness: .88, sheen: .52, sheenColor: new THREE.Color('#fff4e4'), depthWrite: false });
   clothMaterial.forceSinglePass = true;
   clothMaterial.onBeforeCompile = shader => {
+    shadeGauze(shader);
     shader.uniforms.uClothTime = clothTime;
     shader.vertexShader = clothShader + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
@@ -388,44 +423,57 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       transformed.z += clothWave(position.y).x;`);
   };
-  clothMaterial.customProgramCacheKey = () => 'pavilion-cloth-v1';
+  clothMaterial.customProgramCacheKey = () => 'pavilion-cloth-v50';
   for (const index of [0, 2, 3]) {
     const p = corners[index], q = corners[(index + 1) % 6];
     const center = p.clone().lerp(q, .5).multiplyScalar(.89);
     for (const sign of [-1, 1]) {
       const group = new THREE.Group(); group.userData.dynamic = true;
+      // The drape and brass tie displace only along local Z under yaw.
+      group.userData.verticalSweep=0;
       group.position.set(center.x, 0, center.z);
       group.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x);
       pavilion.add(group);
-      const geo = new THREE.PlaneGeometry(.76, CLOTH_HEIGHT, 16, 24);
+      const geo = new THREE.PlaneGeometry(.76, CLOTH_HEIGHT, 38, 34);
       const pos = geo.attributes.position;
       for (let j = 0; j < pos.count; j++) {
-        const y = pos.getY(j), point = clothProfile(pos.getX(j),y);
-        pos.setXYZ(j,point.x,y,point.z);
+        const y=pos.getY(j),x=pos.getX(j),point=clothProfile(x,y,sign,index);
+        const drape=(1+Math.cos(32*x+index*.34))*.015+.017*(1-(x/.38)**2);
+        const hemY=y-drape*Math.pow(Math.max(0,-y/1.295),5);
+        pos.setXYZ(j,point.x,hemY,point.z);
       }
       geo.computeVertexNormals();
       geo.setAttribute('clothPhase', new THREE.Float32BufferAttribute(new Float32Array(pos.count).fill(index + sign), 1));
-      geo.computeBoundingBox(); geo.boundingBox.expandByVector(v(0, 0, .115));
+      geo.computeBoundingBox(); geo.boundingBox.expandByVector(v(0, 0, .119));
       geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
       const cloth = mesh(geo, clothMaterial, v(sign * .93, 2.77, 0), group);
       cloth.castShadow = false;
-      cloth.userData.deforming = true;
+      cloth.userData.deforming = true;cloth.userData.verticalSweep=0;
       const tie = new THREE.Group(); tie.name = `束帘系环·${index}·${sign}`;
-      tie.userData.dynamic = true; tie.userData.clothTiePhase = index + sign;
+      tie.userData.dynamic = true;tie.userData.verticalSweep=0; tie.userData.clothTiePhase = index + sign;
       tie.position.set(sign * .93,2.77 + CLOTH_TIE_Y,clothProfile(0,CLOTH_TIE_Y).z + clothWave(CLOTH_TIE_Y,0,index + sign).offset);
       group.add(tie); curtainTies.push(tie);
       const ring = new THREE.TorusGeometry(.09,.005,4,20); ring.rotateX(Math.PI / 2); ring.scale(1,1,.36);
       mesh(ring,mats.brass,null,tie);
       mesh(new THREE.SphereGeometry(.012,8,6),mats.brass,v(.015,0,.035),tie);
+      for(const k of [-1,1]){
+        const x=.019*k;
+        tube([v(.015,0,.035),v(x,-.039,.044),v(.013*k,-.097,.039)],.0021,mats.brass,tie,7,4);
+        const drop=mesh(new THREE.SphereGeometry(.008,8,6),mats.brass,v(.013*k,-.107,.039),tie);
+        drop.scale.y=1.85;
+      }
     }
   }
 
+  const silkLamp=blossomLamp(mats.lantern);
   for (const index of [0, 1, 2, 4]) {
     const a = corners[index].clone().lerp(corners[(index + 1) % 6], .5).multiplyScalar(1.04);
     if (index === 1) a.x = -1.02;
     const group = new THREE.Group(); group.name = '悬灯'; group.position.set(a.x, 4.12, a.z); group.userData.dynamic = true; pavilion.add(group);
+    // Entire shade and tassels are within 1.1 m of a ±.018 rad pivot.
+    group.userData.verticalSweep=.050;
     cylinder(.015, .015, .30, 0, -.132, 0, mats.brass, 8, group).name = '悬灯·接梁吊杆';
-    const lamp = mesh(paperShellGeometry(), mats.lantern, null, group); lamp.name='悬灯·双面薄纸罩';
+    const lamp = mesh(paperShellGeometry(), silkLamp, null, group); lamp.name='悬灯·双面薄纸罩';
     for (let j = 0; j < 8; j++) {
       const pts = Array.from({ length: 17 }, (_, k) => {
         const [x,y,z]=lanternPoint(k/16,j/8), a=j*TAU/8;
@@ -433,8 +481,7 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
       });
       tube(pts, .0045, bambooRib, group, 20, 6).name='悬灯·贴合纸罩竹骨';
     }
-    for (const y of [-.81, -.25]) cylinder(.083, .083, .055, 0, y, 0, mats.brass, 12, group);
-    for (let j = 0; j < 5; j++) beam(v((j - 2) * .008, -.831, 0), v((j - 2) * .012, -1.03, .015), .006, .006, mats.wood, group).name = '悬灯·接座垂穗';
+    dressLantern({mesh,tube,group,brass:mats.brass,bamboo:bambooRib});
     lanterns.push(group); lightPositions.push(v(a.x, 3.59, a.z));
   }
 
@@ -451,22 +498,23 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
     const a = i / 47 * TAU;
     if (a > .99 && a < 2.13) continue;
     const r = 6.1 + random() * .28;
-    const rock = mesh(rockGeometry(.34 + random() * .24), i % 3 ? mats.stoneDark : mats.stone, v(Math.cos(a) * r, -.13 + random() * .1, Math.sin(a) * r * .88), garden);
+    const rock = mesh(rockGeometry(.34 + random() * .24,i), mats.bankRock, v(Math.cos(a) * r, -.13 + random() * .1, Math.sin(a) * r * .88), garden);
     rock.scale.set(1.35, .6 + random() * .5, .9); rock.rotation.set(random(), random() * 4, random());
+    setShoreCluster(rock,i,a,mesh,mats.bankRock);
+    // Flatten long strata in the foreground and drop selected crowns into the lake.
+    const low=.54+.49*(.5+.5*Math.sin(3.71*i+1.4));
+    rock.scale.y*=low;rock.scale.x*=.96+.23*Math.sin(2.7*i+.6);
+    rock.position.y-=.045+.085*(1-low);rock.rotation.x-=.113;
   }
 
   const bridgeCurve = new THREE.CatmullRomCurve3(Array.from({ length: 65 }, (_, i) => v(0, bridgeHeight(i / 64), 5 + i / 64 * 6.5)));
   for (let i = 0; i < 24; i++) mesh(pathSlabGeometry(bridgeCurve, (i + .01) / 24, (i + .99) / 24, -.915, .915, .18), mats.stone, null, garden).name = '石桥曲面桥板';
   for (const sign of [-1, 1]) {
-    const x = sign * .94;
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10, z = 5 + t * 6.5;
-      box(.10, .73, .10, x, bridgeHeight(t) + .34, z, mats.stone, garden);
-      cylinder(.085, .075, .09, x, bridgeHeight(t) + .745, z, mats.stone, 8, garden);
-    }
-    for (const height of [.36, .68]) tube(Array.from({ length: 25 }, (_, i) => v(x, bridgeHeight(i / 24) + height, 5 + i / 24 * 6.5)), .047, mats.stone, garden, 42, 6);
+    const rail=new THREE.Group();rail.name='白石桥·'+(sign<0?'西栏':'东栏');
+    rail.userData.batchRegion=true;garden.add(rail);
+    bridgeRails({garden:rail,box,beam,mesh,mats},sign);
     for (let i = 0; i < 32; i++) {
-      mesh(archStoneGeometry((i + .008) / 32, (i + .992) / 32), i % 5 === 0 ? mats.stoneDark : mats.stone, v(sign * .79, 0, 0), garden).name = '石桥·顺拱楔形券石';
+      mesh(archStoneGeometry((i + .008) / 32, (i + .992) / 32), mats.stone, v(sign * .79, 0, 0), garden).name = '石桥·顺拱楔形券石';
     }
     for (const z of [5.05, 11.45]) box(.43, .73, .7, sign * .75, -.35, z, mats.stoneDark, garden);
   }
@@ -491,55 +539,45 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
   }
   const shoreGeo = new THREE.ExtrudeGeometry(shoreShape, { depth: .65, bevelEnabled: true, bevelThickness: .17, bevelSize: .3, bevelSegments: 2, steps: 1 });
   shoreGeo.rotateX(-Math.PI / 2); const shoreGround=mesh(meadowUV(shoreGeo), mats.soil, v(0, -.89, 0), garden);
-  const path = new THREE.CatmullRomCurve3([v(0, .01, 11.05), v(.65, .025, 12.65), v(2.7, .03, 14.8), v(4.7, .03, 16.3), v(6.4, .03, 19.6), v(7.3, .03, 24.4), v(8.5, .03, 31)]);
+  const court=sculptCourt(shoreGround.geometry,shoreGround.position.y);
+  shoreGround.geometry.dispose();shoreGround.geometry=court.geometry;
+  detailCounts.relief=court.metrics;
+  const groundAt=(z,x)=>z<8?-.045:stageHeight(x,z);
+  function stageHeight(x,z){return court.height(x,z)??-.07;}
   let landingLow = 0, landingHigh = 1;
   for (let i = 0; i < 30; i++) {
     const t = (landingLow + landingHigh) / 2;
     if (path.getPointAt(t).z < 11.505) landingLow = t; else landingHigh = t;
   }
-  for (let i = 0; i < 63; i++) {
-    const start = Math.max((i + .018) / 63, landingHigh), end = (i + .982) / 63;
-    const landingFrame = start === landingHigh ? { point: v(0, .015, 11.505), across: v(1, 0, 0) } : undefined;
-    for (let j = 0; j < 3; j++) {
-      random(); // Preserve the established garden seed sequence after removing random slab rotations.
-      if (start >= end) continue;
-      const center = (j - 1) * .5;
-      mesh(pathSlabGeometry(path, start, end, center - .245, center + .245, .09, landingFrame), (i + j) % 7 === 0 ? mats.stoneDark : mats.stone, null, garden).name = '顺曲线裁切铺石';
-    }
-    if (start >= end) continue;
-    for (const sign of [-1, 1]) {
-      mesh(pathSlabGeometry(path, start, end, sign * .84 - .0475, sign * .84 + .0475, .12, landingFrame), mats.stoneDark, null, garden).name = '顺曲线侧石';
-    }
-  }
+  detailCounts.court=addFootings({garden,mats,box,mesh,path,start:landingHigh});
+  // Retain the original seed stream of the 63 replaced courses.
+  for(let i=0;i<189;i++)random();
+  const outer=[];
   for (let i = 0; i < 93; i++) {
     const a = i / 93 * TAU, p = shoreEdge(a);
     if (p.z < 12 && Math.abs(p.x) < 1.35) continue;
-    const rock = mesh(rockGeometry(.28 + random() * .28), i % 4 ? mats.stoneDark : mats.stone, p.add(v(0, -.13, 0)), garden);
+    const radius=.28+random()*.28;
+    const rock = mesh(rockGeometry(radius,p.z<18?i+100:undefined), mats.bankRock, p.add(v(0, -.13, 0)), garden);
     rock.scale.set(1.5, .55 + random() * .55, .8); rock.rotation.set(random(), random() * TAU, random());
+    rock.name="临水·外岸";
+    if(p.z<18)setShoreCluster(rock,i+100,Math.atan2(p.z-23,p.x-2),mesh,mats.bankRock);
+    else outer.push({i,rock,radius,a});
   }
+  detailCounts.court.bank=dressOuterBank(outer,shoreEdge);
   const gate = new THREE.Group(); gate.name = '月洞门·桥头入园'; gate.position.set(4.7, .01, 16.3); gate.rotation.y = .57; garden.add(gate);
-  const plaster = new THREE.MeshStandardMaterial({ name: '石灰抹面', color: '#d6d6c8', ...surfaces.plaster, normalScale: new THREE.Vector2(.4, .4), roughness: 1 });
-  const gateCenterY = 1.17, gateRadius = 1.47, openingAngle = Math.asin(gateCenterY / gateRadius);
-  const gateShape = new THREE.Shape(); gateShape.moveTo(-2.35, 0);
-  gateShape.lineTo(-Math.sqrt(gateRadius ** 2 - gateCenterY ** 2), 0);
-  gateShape.absarc(0, gateCenterY, gateRadius, Math.PI + openingAngle, -openingAngle, true);
-  gateShape.lineTo(2.35, 0); gateShape.lineTo(2.35, 3.34); gateShape.lineTo(-2.35, 3.34); gateShape.closePath();
-  mesh(new THREE.ExtrudeGeometry(gateShape, { depth: .38, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 2, curveSegments: 64, steps: 1 }), plaster, v(0, 0, -.19), gate);
-  for (const z of [-.218, .218]) mesh(new THREE.TorusGeometry(gateRadius + .015, .048, 6, 96, Math.PI + 2 * openingAngle), mats.stoneDark, v(0, gateCenterY, z), gate).rotation.z = -openingAngle;
-  for (const x of [-1.93, 1.93]) {
-    box(.85, .25, .45, x, .125, 0, mats.stoneDark, gate);
-    for (let j = 0; j < 3; j++) box(.8, .014, .012, x, .4 + j * .24, .203, mats.stoneDark, gate);
-  }
+  // The fitted moon arch is built by refineMoonGate. Avoid constructing
+  // and discarding an extra plaster wall, trims and two rings on start-up.
   for (const sign of [-1, 1]) {
     const cap = box(5.06, .09, .42, 0, 3.37, sign * .25, mats.tileDark, gate); cap.rotation.x = sign * .23; cap.userData.gateCoping = true;
     for (let i = 0; i < 38; i++) {
       const tile = mesh(clayTileGeometry(false), mats.tileLight, v((i - 18.5) * .13, 3.43, sign * .25), gate);
       tile.scale.set(.124, .13, .42); tile.rotation.set(sign * .23, sign < 0 ? Math.PI : 0, 0); detailCounts.roofTiles++;
       tile.userData.gateCoping = true;
+      if(i===0&&sign<0)tile.userData.priorSurfaceCount=11;
     }
   }
   tube([v(-2.51, 3.48, 0), v(0, 3.5, 0), v(2.51, 3.48, 0)], .065, mats.tileLight, gate, 20, 8).userData.gateCoping = true;
-  for (const [x, z] of [[-1.48, 11.8], [1.51, 11.8]]) {
+  for (const [x, z] of lampSites) {
     box(.42, .15, .42, x, .1, z, mats.stoneDark, garden);
     box(.24, .52, .24, x, .4, z, mats.stone, garden);
     box(.34, .06, .34, x, .69, z, mats.stoneDark, garden);
@@ -551,48 +589,18 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
     }
     const collar=box(.28,.028,.28,x,.927,z,mats.stoneDark,garden);collar.name='石灯·承檐顶框';collar.userData.surfaceSeed=192000+Math.round(x*100);
     for (const dx of [-.13, .13]) for (const dz of [-.13, .13]) box(.04, .24, .04, x + dx, .82, z + dz, mats.stone, garden);
-    cylinder(0, .31, .20, x, 1.04, z, mats.stoneDark, 4, garden).rotation.y = Math.PI / 4;
+    garden.children.at(-1).userData.priorSurfaceCount=1;
     lightPositions.push(v(x, .83, z));
   }
 
   // Two places at a tea table give the otherwise empty pavilion a human scale.
-  cylinder(.65, .67, .09, -.65, 1.39, -.7, mats.darkWood, 48);
-  cylinder(.09, .17, .69, -.65, 1.02, -.7, mats.wood, 16);
-  for (const z of [-1.65, .25]) { cylinder(.28, .30, .08, -.65, 1.10, z, mats.darkWood, 32); for (const dx of [-.16, .16]) box(.06, .43, .17, -.65 + dx, .86, z, mats.wood); }
-  const porcelain = new THREE.MeshPhysicalMaterial({ name: '青瓷茶器', color: '#d1ded1', roughness: .2, clearcoat: .7 });
-  for (const z of [-1.02, -.39]) {
-    cylinder(.12, .07, .035, -.65, 1.4525, z, porcelain, 24);
-    const cupShape = [[0,0],[.04,0],[.048,.012],[.06,.016],[.092,.084],[.091,.093],[.080,.096],[.075,.09],[.064,.027],[.03,.020],[0,.020]].map(p => new THREE.Vector2(...p));
-    mesh(new THREE.LatheGeometry(cupShape, 24), porcelain, v(-.65, 1.47, z));
-  }
+  const porcelain = new THREE.MeshPhysicalMaterial({ name:'青瓷茶器', color:'#a1cbb9', roughness:.23, ior:1.49,
+    clearcoat:.64, clearcoatRoughness:.105, vertexColors:true });
 
   detailCounts.treeAudit = addPeachGarden(garden, mats.bark, detailCounts);
-  // A feathered patch of exposed earth is continuous with the lawn. Root
-  // exclusions and the root flare now share the planting site's dimensions.
-  for(const site of PEACH_SITES) {
-    const positions=[site.x,site.y+.003,site.z],colors=[.78,.43,.31],uv=[site.x/64+.5,-site.z/64+.5],indices=[];
-    const rings=[.32,.68,.88],sides=36;
-    rings.forEach((f,r)=>{
-      for(let i=0;i<sides;i++) {
-        const a=i/sides*TAU,rad=site.rootRadius*f*(1+.075*Math.sin(a*5+site.seed)+.035*Math.cos(a*9));
-        const x=site.x+Math.cos(a)*rad,z=site.z+Math.sin(a)*rad;
-        positions.push(x,site.y+.003,z);uv.push(x/64+.5,-z/64+.5);
-        colors.push(...[[.80,.49,.35],[.90,.72,.56],[1,1,1]][r]);
-        const k=1+r*sides+i,next=1+r*sides+(i+1)%sides;
-        if(!r)indices.push(0,next,k);
-        else {const a=k-sides,b=next-sides;indices.push(a,b,k,b,next,k);}
-      }
-    });
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
-    const earth=mesh(geo,mats.soil,null,garden);earth.name='桃根·疏松湿土';earth.castShadow=false;
-  }
-  const dummy = new THREE.Object3D();
-
-  // Short meadow cover and taller damp-bank tufts share geometry, but not a uniform distribution.
-  const grassGeo = grassClumpGeometry(), grassStates = [];
-  grassGeo.computeBoundingBox(); grassGeo.boundingBox.expandByVector(v(.026, 0, .013));
-  grassGeo.boundingSphere = grassGeo.boundingBox.getBoundingSphere(new THREE.Sphere());
-  const {material:grassMaterial}=createMeadowMaterial({meadowMap});
+  // Root flares are now in the terrain albedo itself. No coplanar
+  // earth disks are needed, so there is no z-fighting at grazing angles.
+  const {material:grassMaterial,windTime}=createMeadowMaterial({meadowMap});
   const islandOutline = Array.from({ length: 64 }, (_, i) => {
     const a = Math.PI / 2 - i * TAU / 64;
     const noise = 1 + Math.sin(a * 7) * .025 + Math.sin(a * 13 + .7) * .012;
@@ -605,37 +613,16 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
     edgeRay.ray.origin.set(x,1,z);
     return edgeRay.intersectObject(island?islandGround:shoreGround)[0]?.point.y;
   };
-  const { placements, counts: grassCounts } = createMeadowLayout({ islandOutline, shoreOutline, pathPoints: path.getSpacedPoints(200), surfaceHeight });
-  const grassPatches = new Map();
-  for (const { x, y, z, height, spread, angle, color: rgb } of placements) {
-    dummy.position.set(x, y, z); dummy.rotation.set(0, angle, 0);
-    dummy.scale.set(spread, height, spread); dummy.updateMatrix();
-    const color = new THREE.Color().setRGB(...rgb);
-    const key = `${Math.floor(x / 5)},${Math.floor(z / 5)}`;
-    if (!grassPatches.has(key)) grassPatches.set(key, []);
-    grassPatches.get(key).push({ matrix: dummy.matrix.clone(), color });
-  }
-  const positions=grassGeo.attributes.position.array.slice(),normals=grassGeo.attributes.normal.array.slice();
-  const weights=new Float64Array(positions.length/3),derivatives=new Float64Array(weights.length);
-  for(let i=0;i<weights.length;i++){
-    const y=positions[i*3+1];weights[i]=Math.min(1,Math.max(0,y/.34))**2;
-    derivatives[i]=y>0&&y<.34?2*y/(.34**2):0;
-  }
-  for (const [key, instances] of grassPatches) {
-    const geometry = grassGeo.clone(); geometry.attributes.position.setUsage(THREE.DynamicDrawUsage); geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
-    const grass = new THREE.InstancedMesh(geometry, grassMaterial, instances.length); grass.name = `草坪·${key}`; grass.userData.deformingGeometry = true;
-    grass.userData.renderMotionMargin={x:.026,y:0,z:.013};
-    instances.forEach(({matrix, color}, i) => { grass.setMatrixAt(i, matrix); grass.setColorAt(i, color); });
-    grass.receiveShadow = true; grass.computeBoundingSphere(); garden.add(grass);
-    const [px, pz] = key.split(',').map(Number);
-    grassStates.push({geometry,x:(px+.5)*5,z:(pz+.5)*5});
-  }
+  const shelter=bankShelter(garden);
+  const { placements, counts: grassCounts } = createMeadowLayout({ islandOutline, shoreOutline, pathPoints, surfaceHeight, cover, shelter,groundAt });
+  detailCounts.court.mergedMargins=plantGrass(garden,placements,grassMaterial);
   detailCounts.grass = grassCounts;
   root.userData.detailCounts = detailCounts;
 
   // Retain the original ground geometry until every grass root is planted.
   // Split only the bank surface, not its outline or its physical positions.
   const bankEarth=new THREE.MeshStandardMaterial({name:'岸基·湿润土壤',vertexColors:true,roughness:1,...pondSurfaces.sediment,normalScale:new THREE.Vector2(.65,.65)});
+  blendBank(mats.soil,bankEarth,meadowMap,pondSurfaces.sediment);
   const basinGrid=pondGrid??createBedGrid();
   for(const ground of [islandGround,shoreGround]){
     const original=ground.geometry,a=original.attributes;
@@ -648,38 +635,58 @@ export function buildPavilion({ plaqueMap, surfaceImages, pondGrid } = {}) {
     const foot=mesh(make(foundation),bankEarth,null,garden);foot.name='岸基·连续埋入湖底';foot.castShadow=false;
     original.dispose();
   }
+  const breeze=[];
+  detailCounts.courtPlants=addCourtPlanting({garden,mats,groundAt,shelter,breeze});
   finishSurfaces(root);
   detailCounts.moonGate = refineMoonGate({ gate, mats });
-  detailCounts.gardenCraft = addGardenDetails({ garden, pavilion, gate, mats, porcelain, surfaces });
+  Object.assign(detailCounts.court,gate.userData.wings);
+  detailCounts.gardenCraft = addGardenDetails({ garden, pavilion, gate, mats, porcelain, surfaces, shelter, cover,groundAt });
   detailCounts.timberCuts=installTimberCuts(root,endgrain);
+  detailCounts.gardenStones=addGardenStones(root,surfaces,shelter,pathPoints,groundAt);
+  detailCounts.lotus=addLotus(root,basinGrid,pondSurfaces.sediment);
+  const islandLight=addPeakLamp({mesh,box,garden,mats});
   standardizeSurfaceMaterials(root);
   batchModel(root);
+  const drift=addDrift(root);detailCounts.peachDrift=drift.count;
+  detailCounts.jewels=addMetalwork(root,surfaces.patina);
+  packFittings(root);
+  detailCounts.springTree=addSpringTree(root,mats.bark);
+  // Pack the largest matte branch mesh after the generation-time normal
+  // audit. The export path expands these attributes to full floats again.
+  const limbMesh=root.getObjectByName('东汀·临波桃枝');
+  const limb=limbMesh.geometry,{normal:limbN,uv:limbUV}=limb.attributes;
+  const norm=new THREE.Int8BufferAttribute(new Int8Array(3*limbN.count),3,true);
+  const barkUV=new THREE.Float16BufferAttribute(new Uint16Array(2*limbUV.count),2);
+  for(let k=0;k<limbN.count;k++){
+    norm.setXYZ(k,limbN.getX(k),limbN.getY(k),limbN.getZ(k));
+    barkUV.setXY(k,limbUV.getX(k),limbUV.getY(k));
+  }
+  limb.setAttribute('normal',norm);limb.setAttribute('uv',barkUV);
+  const outerRoot=new THREE.Group();outerRoot.name='疏影西廊与竹庭';
+  const terrain=new THREE.Group();terrain.name='庭岸·四时草木';
+  detailCounts.westGarden=addWestGarden(outerRoot,{mats,surfaces,groundAt,pondGrid:basinGrid,grassMaterial,understory:terrain,placements,shelter,pathPoints,windTime});
+  beamInlay(terrain,surfaces);
+  detailCounts.gateCarving=gateCarving(terrain,surfaces);
+  detailCounts.walk=buildWalk(terrain,path,landingHigh,surfaces);
+  const planting=plantWaterfront(terrain,{mats,shoreEdge,groundAt});
+  detailCounts.waterfront=planting.counts;
+  detailCounts.groundLitter=dressGround(terrain,placements,groundAt);
+  outerRoot.updateMatrixWorld(true);outerRoot.userData.geometryMetrics=modelMetrics(outerRoot);
   // Append only after the original pavilion's finishing and batching; its
   // material assignments, geometry and deterministic garden seed stay intact.
   const boatRoot=new THREE.Group();boatRoot.name='依汀画舫及泊碇';
   const giftBoat=addGiftBoat(boatRoot,{mats,surfaces,porcelain,pondGrid:basinGrid,lightPositions});
+  lightPositions.push(islandLight);
   boatRoot.userData.geometryMetrics=modelMetrics(boatRoot);
   boatRoot.userData.design=giftBoat.stats;
   root.userData.geometryMetrics = modelMetrics(root);
-  root.userData.design = { type: 'original-artistic-pavilion', units: 'metres', roofDeckThickness: .055, pavingRadius: 3.74, revision: 20 };
+  root.userData.design = { type: 'original-artistic-pavilion', units: 'metres', roofDeckThickness: .055, pavingRadius: 3.74, revision: 56 };
 
   return {
-    root, boatRoot, boatStats:giftBoat.stats, lanternMaterial: mats.lantern, lightPositions, pondSurfaces,
+    root, outerRoot, terrain, boatRoot, silkLamp, boatStats:giftBoat.stats, lanternMaterial: mats.lantern, lightPositions, islandLight, pondSurfaces,
     update(time) {
-      // About 1,200 shared vertices move per frame, instead of millions of shader evaluations.
-      for (const state of grassStates) {
-        const a = Math.sin(time * 1.15 + state.x * .72 + state.z * .58) * .026;
-        const b = Math.sin(time * .83 + state.z * .65) * .013;
-        const { position, normal } = state.geometry.attributes;
-        for (let i = 0; i < position.count; i++) {
-          const offset = i * 3, y = positions[offset + 1], weight = weights[i];
-          position.setXYZ(i, positions[offset] + a * weight, y, positions[offset + 2] + b * weight);
-          const derivative = derivatives[i];
-          const nx = normals[offset], nz = normals[offset + 2], ny = normals[offset + 1] - (nx * a + nz * b) * derivative;
-          const length = Math.hypot(nx, ny, nz); normal.setXYZ(i, nx / length, ny / length, nz / length);
-        }
-        position.needsUpdate = true; normal.needsUpdate = true;
-      }
+      drift.update(time);planting.update(time);windTime.value=time;
+      for(const move of breeze)move(time);
       clothTime.value = time;
       giftBoat.update(time);
       for (const tie of curtainTies) {

@@ -1,0 +1,568 @@
+{
+  "version": 47,
+  "checks": {
+    "tests": 268,
+    "failures": 0,
+    "versionAndBuildVerified": true,
+    "export": {
+      "filename": "changyi-pavilion.glb",
+      "validatorErrors": 0,
+      "validatorWarnings": 0,
+      "validatorInfos": 412,
+      "loaderRoundTrip": true,
+      "embeddedImages": 44,
+      "colorInstances": 87851,
+      "portableColors": 340,
+      "normalMaps": 13,
+      "lamps": 7,
+      "directionals": 2,
+      "cameras": 1,
+      "triangles": 35096440,
+      "instances": 87851,
+      "bytes": 103805492,
+      "modelBounds": [
+        27.85598373413086,
+        12.43067741394043,
+        42.34136724472046
+      ]
+    },
+    "groundContacts": {
+      "grassRoots": 50611,
+      "maxRootErrorMetres": 6.169501444155609e-07,
+      "shrubSprays": 242,
+      "maxShrubErrorMetres": 1.8398463518150276e-07,
+      "willowVertices": 38880,
+      "minWillowClearanceMetres": 0.20825496993745563
+    }
+  },
+  "uiAgainstOriginal": {
+    "exceptVersionMeta": true,
+    "sha256": {
+      "src/style.css": "1ba0f89fc609c13addbbe02ae32301a88c88ed4453abb6027e60ac11c58b4d81",
+      "src/gift.js": "a5ee2150d507cc0d1d12743425b4a0a921c81b472f2fc9cfcead875ca3dc35e1",
+      "index.html": "6670a4cd5b020476c9e6cc00a4c65104ecfbf1c180b61b5df85e3f529350bd88"
+    }
+  },
+  "geometry": {
+    "triangles": 4486490,
+    "geometryBytes": 32794809,
+    "meshes": 176,
+    "instances": 87851,
+    "geometries": 133,
+    "materials": 45,
+    "textures": 40,
+    "textureBytes": 25460736,
+    "textureBytesWithMipmaps": 33947536
+  },
+  "details": {
+    "court": {
+      "treads": 4,
+      "rise": 0.15425,
+      "lanternFootings": 2,
+      "apronFlags": 9,
+      "bedTop": 0.058,
+      "bedBottom": -0.116,
+      "bank": {
+        "groups": 16,
+        "count": 56
+      },
+      "mergedMargins": 9,
+      "screens": 2,
+      "windowBars": 104,
+      "roofChannels": 47
+    },
+    "courtPlants": {
+      "willowLimbs": 52,
+      "tresses": 216,
+      "leaves": 6480,
+      "lowest": 0.6099999999999999,
+      "shrubs": 22,
+      "shrubSprays": 242,
+      "flowers": 31
+    },
+    "relief": {
+      "peak": 0.3814731240272522,
+      "cells": 6120,
+      "vertices": 3121,
+      "rim": 120
+    },
+    "grass": {
+      "island": 5133,
+      "arrival": 45478,
+      "bankEdges": 2684,
+      "blades": 303666,
+      "minimumPathClearance": 0.9852640777626228,
+      "spacing": 0.098,
+      "distribution": "jittered cells following actual land outlines"
+    },
+    "gardenStones": {
+      "peaks": 3,
+      "rocks": 31,
+      "steps": 12,
+      "benches": 1,
+      "chips": 124,
+      "planting": 45,
+      "fronds": 197
+    },
+    "moonGate": {
+      "ringBricks": 44,
+      "wallBricks": 20,
+      "medallions": 4
+    },
+    "gardenCraft": {
+      "planters": 2,
+      "bambooCulms": 6,
+      "irisFlowers": 16,
+      "pebbles": 72,
+      "fallenPetals": 36,
+      "teaObjects": 7,
+      "meadowFlowers": 59,
+      "bonsaiLeaves": 180,
+      "bambooLeaves": 150,
+      "hollowTeapotSpout": true
+    },
+    "roofTiles": 9526,
+    "branches": 1277,
+    "blossoms": 19261,
+    "leaves": 5042
+  },
+  "lotus": {
+    "pebbles": 70,
+    "plants": 10,
+    "leaves": 12,
+    "petals": 190,
+    "receptacles": 8
+  },
+  "stills": {
+    "scope": "complete-frame-including-water-and-shadows",
+    "width": 1440,
+    "height": 900,
+    "quality": "balanced",
+    "cameras": {
+      "architecture": {
+        "camera": [
+          8.5,
+          10.099999999999998,
+          11
+        ],
+        "view": "architecture",
+        "theme": "sunset",
+        "triangles": 5916047,
+        "calls": 433,
+        "twigTrianglesSaved": 185288,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "blossom": {
+        "camera": [
+          -10.8,
+          4.62,
+          6.3
+        ],
+        "view": "blossom",
+        "theme": "sunset",
+        "triangles": 7221882,
+        "calls": 428,
+        "twigTrianglesSaved": 59708,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "boat": {
+        "camera": [
+          18.019649520565245,
+          5.549999999999999,
+          -14.606500775108533
+        ],
+        "view": "boat",
+        "theme": "sunset",
+        "triangles": 2766910,
+        "calls": 251,
+        "twigTrianglesSaved": 196576,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "fish": {
+        "camera": [
+          9.6,
+          3.85,
+          9.699999999999996
+        ],
+        "view": "fish",
+        "theme": "sunset",
+        "triangles": 4307924,
+        "calls": 315,
+        "twigTrianglesSaved": 184650,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "garden": {
+        "camera": [
+          11,
+          6.799999999999999,
+          23
+        ],
+        "view": "garden",
+        "theme": "sunset",
+        "triangles": 6428946,
+        "calls": 578,
+        "twigTrianglesSaved": 178170,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "garden.n": {
+        "camera": [
+          11,
+          6.799999999999999,
+          23
+        ],
+        "view": "garden",
+        "theme": "moonlight",
+        "triangles": 6393142,
+        "calls": 580,
+        "twigTrianglesSaved": 184650,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "inside": {
+        "camera": [
+          2.3,
+          3.3500000000000005,
+          8.1
+        ],
+        "view": "inside",
+        "theme": "sunset",
+        "triangles": 7028674,
+        "calls": 424,
+        "twigTrianglesSaved": 638,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "moonGate": {
+        "camera": [
+          11.721,
+          3.733199999999999,
+          25.976
+        ],
+        "view": "moonGate",
+        "theme": "sunset",
+        "triangles": 6749086,
+        "calls": 595,
+        "twigTrianglesSaved": 184650,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "overview": {
+        "camera": [
+          24,
+          2.4099999999999993,
+          18.3
+        ],
+        "view": "overview",
+        "theme": "sunset",
+        "triangles": 5636929,
+        "calls": 543,
+        "twigTrianglesSaved": 184650,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "starlight.n": {
+        "camera": [
+          13,
+          6.6,
+          17.000000000000004
+        ],
+        "view": "starlight",
+        "theme": "moonlight",
+        "triangles": 5354294,
+        "calls": 487,
+        "twigTrianglesSaved": 184650,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      },
+      "tea": {
+        "camera": [
+          0.25,
+          2.55,
+          0.43999999999999984
+        ],
+        "view": "tea",
+        "theme": "sunset",
+        "triangles": 6959838,
+        "calls": 288,
+        "twigTrianglesSaved": 75962,
+        "waterPassesPerFrame": 2,
+        "quality": "balanced",
+        "pixelRatio": 1
+      }
+    },
+    "additionalHighQualitySkyCheck": true
+  },
+  "comparison": {
+    "width": 1440,
+    "height": 900,
+    "quality": "balanced",
+    "theme": "sunset",
+    "uiTestWidths": [
+      1280,
+      390,
+      320
+    ],
+    "pairs": {
+      "gate": {
+        "target": [
+          4.68,
+          1.26,
+          16.32
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              9.16,
+              2.1000000000000005,
+              23.23
+            ],
+            "imageSHA256": "eff44b5f576463afae3594bc6a1e4eae5dd8281297692d2da862f4c4a13ac0c9"
+          },
+          "47": {
+            "camera": [
+              9.16,
+              2.1000000000000005,
+              23.23
+            ],
+            "imageSHA256": "6dd976e5b5e779266dbd612c2adc7e7f55d76cf9aaa423d7a069337cbd0f59ba"
+          }
+        }
+      },
+      "walk": {
+        "target": [
+          0.71,
+          0.45,
+          20.21
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              7.949999999999999,
+              4.65,
+              26.15
+            ],
+            "imageSHA256": "7c1a18a209d270d6c2874d327eb7d272dc71873938f5f0d773fb43e93ac2a273"
+          },
+          "47": {
+            "camera": [
+              7.949999999999999,
+              4.65,
+              26.15
+            ],
+            "imageSHA256": "633495ddb52fca7f3cd415aba87af1503a549751ad7c6ae2a2f0ccaefe53f036"
+          }
+        }
+      },
+      "willow": {
+        "target": [
+          -5.69,
+          1.65,
+          18.1
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              1.179999999999998,
+              3.549999999999999,
+              26.22
+            ],
+            "imageSHA256": "65f27e0aae1024a57774ed2b5d474c9c99a12d336887bd2fe09eb18bfd46aeb0"
+          },
+          "47": {
+            "camera": [
+              1.179999999999998,
+              3.549999999999999,
+              26.22
+            ],
+            "imageSHA256": "e42aca77ed66a86e691dafa2361c67e5444286fef73285645d68e7ea58b889ca"
+          }
+        }
+      },
+      "bird": {
+        "target": [
+          2,
+          0,
+          21.6
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              8.000000000000004,
+              24,
+              32
+            ],
+            "imageSHA256": "e4c57bcd63a5149b82b717d8950b67ccd706a973cbd3f10a9d5969edcbc5699e"
+          },
+          "47": {
+            "camera": [
+              8.000000000000004,
+              24,
+              32
+            ],
+            "imageSHA256": "19e9b35307168883af05adf5321a2fe8b7cce917479c2e2ac57af24cefacf291"
+          }
+        }
+      },
+      "screen": {
+        "target": [
+          2.38,
+          1.17,
+          17.52
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              -0.08999999999999941,
+              1.8899999999999995,
+              22.4
+            ],
+            "imageSHA256": "5cbf9dff38da04982419a167c2a449edbef61d0d3072c290944a649fed29c427"
+          },
+          "47": {
+            "camera": [
+              -0.08999999999999941,
+              1.8899999999999995,
+              22.4
+            ],
+            "imageSHA256": "9490647008d6285566df91b1351f948b2b8122e9efd5fe3b9845bb0a76dae0f5"
+          }
+        }
+      },
+      "landing": {
+        "target": [
+          8.51,
+          0.07,
+          30.97
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              4.149999999999999,
+              3.6100000000000003,
+              27.22
+            ],
+            "imageSHA256": "afa58bc20c280e190877749501eda3046f3395ae6746c6b6070f281434bf9e9a"
+          },
+          "47": {
+            "camera": [
+              4.149999999999999,
+              3.6100000000000003,
+              27.22
+            ],
+            "imageSHA256": "75a24e91c614d792c853280d230094649c5ea9963f948356f620b975041667aa"
+          }
+        }
+      },
+      "lamp": {
+        "target": [
+          -0.74,
+          0.53,
+          11.2
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              -3.2,
+              1.3600000000000003,
+              13.76
+            ],
+            "imageSHA256": "9cf6ec8107ea9222cec052162e171c8b84030317df7522f46084d71be58d8097"
+          },
+          "47": {
+            "camera": [
+              -3.2,
+              1.3600000000000003,
+              13.76
+            ],
+            "imageSHA256": "040f03ff863aef0d8909141dbe10c82e7e927952df63f70e66d17438a6730984"
+          }
+        }
+      },
+      "step": {
+        "target": [
+          0,
+          0.4,
+          4.17
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              2.829999999999999,
+              1.6899999999999995,
+              7.440000000000001
+            ],
+            "imageSHA256": "4798ba18abc47c2871e337e86f1d59b9ed08d2b7eff228c5521af146abbe4a04"
+          },
+          "47": {
+            "camera": [
+              2.829999999999999,
+              1.6899999999999995,
+              7.440000000000001
+            ],
+            "imageSHA256": "3d8010b7cc6c8343f2722a00834af6f45f6b1b1aae2513277249a6893eedaa48"
+          }
+        }
+      },
+      "tea": {
+        "target": [
+          -0.948,
+          1.72,
+          -0.55
+        ],
+        "frames": {
+          "46": {
+            "camera": [
+              -0.8,
+              1.75,
+              -0.08000000000000002
+            ],
+            "imageSHA256": "7f2adf7b8580fd0a954c3a0071182bce98c92afe51904dd48955b8eb800d9b5e"
+          },
+          "47": {
+            "camera": [
+              -0.8,
+              1.75,
+              -0.08000000000000002
+            ],
+            "imageSHA256": "f5be9e0f63284251c34d557fb87f9de7aef6947c9dfcd243a8a8f8775bea1016"
+          }
+        }
+      }
+    }
+  },
+  "mobile": {
+    "widths": [
+      390,
+      320
+    ],
+    "height": 844,
+    "dpr": 2,
+    "quality": "low",
+    "offline": true,
+    "fishWorkerReturned": true,
+    "download": true,
+    "blurPx": [
+      6,
+      14
+    ]
+  },
+  "downloads": {
+    "changyi-yiting-v47.html": "89112f4416e1b1bbb4c49af896e5ccbec4de0c78d60ed5c56f74f4be50ad8538",
+    "changyi-compare-v46-v47.html": "53338623dc3b8f1fe8086e447823629cf4720817a7ef30c8db1fde82e1fe5e52"
+  }
+}

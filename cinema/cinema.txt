@@ -1,0 +1,25 @@
+  animate();
+  window.frameMovie=(s,i,n)=>{
+   const [name,secs,night,ang0,ang1,d0,d1,h0,h1,cap,fishNo]=s;
+   if(i===0){
+    if(name==='koi')focusIndex=fishNo;
+    setTheme(night?'moonlight':'sunset',true,false);setView(name,false);
+    controls.minDistance=.11;controls.minPolarAngle=.05;controls.maxPolarAngle=1.72;
+    renderer.shadowMap.needsUpdate=true;
+   }
+   let t=i/(n-1),x=.26*t+.74*(t*t*(3-2*t));
+   if(name!=='koi'){
+    const dest=destination(name),off=dest.position.clone().sub(dest.target);
+    off.applyAxisAngle(new THREE.Vector3(0,1,0),ang0+(ang1-ang0)*x).multiplyScalar(d0+(d1-d0)*x);
+    off.y+=h0*(1-x)+h1*x;
+    controls.target.copy(dest.target);camera.position.copy(dest.target).add(off);
+    const glider=Math.sin(x*Math.PI)*Math.min(.52,off.length()*.022);
+    camera.position.y+=glider;
+    controls.target.y+=glider*.53;
+    camera.lookAt(controls.target);
+   }
+   animate();
+   const c=renderer.domElement;
+   return c.toDataURL('image/jpeg',.955).split(',')[1];
+  }
+}

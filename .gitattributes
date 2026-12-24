@@ -5,3 +5,9 @@
 *.jpg binary
 *.jpeg binary
 *.glb binary
+
+*.webp binary
+*.woff2 binary
+docs/assets/** linguist-generated=true
+docs/compare/images/** linguist-generated=true
+documentation/measurements/*.json linguist-generated=true

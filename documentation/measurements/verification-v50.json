@@ -1,0 +1,493 @@
+{
+  "revision": 50,
+  "tests": {
+    "tests": 282,
+    "pass": 282,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "mainSceneInitialMetrics": {
+    "triangles": 4481407,
+    "geometryBytes": 32994345,
+    "meshes": 168,
+    "instances": 89190,
+    "geometries": 141,
+    "materials": 53,
+    "textures": 41,
+    "textureBytes": 25591808,
+    "textureBytesWithMipmaps": 34122300
+  },
+  "staticModelGroups": {
+    "长衣亭 · 予张依婷": {
+      "triangles": 25856375,
+      "geometryBytes": 42520606,
+      "meshes": 168,
+      "instances": 89190,
+      "geometries": 141,
+      "materials": 53,
+      "textures": 41,
+      "textureBytes": 25591808,
+      "textureBytesWithMipmaps": 34122300
+    },
+    "依汀画舫及泊碇": {
+      "triangles": 81200,
+      "geometryBytes": 2344318,
+      "meshes": 21,
+      "instances": 0,
+      "geometries": 21,
+      "materials": 20,
+      "textures": 17,
+      "textureBytes": 10231808,
+      "textureBytesWithMipmaps": 13642304
+    },
+    "疏影西廊与竹庭": {
+      "triangles": 1066736,
+      "geometryBytes": 8518655,
+      "meshes": 10,
+      "instances": 11122,
+      "geometries": 10,
+      "materials": 8,
+      "textures": 17,
+      "textureBytes": 13500416,
+      "textureBytesWithMipmaps": 18000532
+    }
+  },
+  "springTree": {
+    "sprays": 104,
+    "twigs": 1456,
+    "spurs": 11052,
+    "flowers": 33156,
+    "open": 27902,
+    "closed": 5254,
+    "youngLeaves": 2912,
+    "root": [
+      4.8,
+      -0.045,
+      -2.25
+    ]
+  },
+  "metalwork": {
+    "bells": 6,
+    "jade": 6,
+    "finial": 1,
+    "fretCorners": 4,
+    "bridgeCaps": 22
+  },
+  "driftingPetals": 96,
+  "presets": 13,
+  "westGarden": {
+    "walk": {
+      "bays": 10,
+      "piers": [
+        [
+          -6.3500000000000005,
+          -0.5000000035762787,
+          16.215
+        ],
+        [
+          -6.3500000000000005,
+          -0.5000000035762787,
+          14.305
+        ],
+        [
+          -9.1175,
+          -0.667701284640791,
+          16.215
+        ],
+        [
+          -9.1175,
+          -2.1108936704375725,
+          14.305
+        ],
+        [
+          -11.885,
+          -3.220632161559523,
+          16.215
+        ],
+        [
+          -11.885,
+          -4.4904468831141875,
+          14.305
+        ],
+        [
+          -14.6525,
+          -5.278259670379314,
+          16.215
+        ],
+        [
+          -14.6525,
+          -5.267222049540662,
+          14.305
+        ],
+        [
+          -17.419999999999998,
+          -5.086121297951807,
+          16.215
+        ],
+        [
+          -17.419999999999998,
+          -5.155759672306954,
+          14.305
+        ],
+        [
+          -19.604999999999997,
+          -4.996645515265519,
+          14.03
+        ],
+        [
+          -17.695,
+          -5.0859540429482095,
+          14.03
+        ],
+        [
+          -19.604999999999997,
+          -5.080802117954885,
+          11.446666666666665
+        ],
+        [
+          -17.695,
+          -5.167833029088333,
+          11.446666666666665
+        ],
+        [
+          -19.604999999999997,
+          -5.00764771988271,
+          8.863333333333333
+        ],
+        [
+          -17.695,
+          -5.041444785911011,
+          8.863333333333333
+        ],
+        [
+          -19.604999999999997,
+          -5.0925280361987175,
+          6.279999999999999
+        ],
+        [
+          -17.695,
+          -5.14152297760578,
+          6.279999999999999
+        ],
+        [
+          -19.604999999999997,
+          -5.16333231100279,
+          3.696666666666666
+        ],
+        [
+          -17.695,
+          -5.232834367915964,
+          3.696666666666666
+        ],
+        [
+          -19.604999999999997,
+          -5.0426182977267455,
+          1.1133333333333324
+        ],
+        [
+          -17.695,
+          -5.062790919653522,
+          1.1133333333333324
+        ],
+        [
+          -19.604999999999997,
+          -5.094592560621409,
+          -1.4700000000000006
+        ],
+        [
+          -17.695,
+          -5.073936787814439,
+          -1.4700000000000006
+        ],
+        [
+          -19.724999999999998,
+          -5.022871322304058,
+          14.185
+        ],
+        [
+          -19.724999999999998,
+          -5.055069701074578,
+          16.335
+        ],
+        [
+          -17.575,
+          -5.130228862762452,
+          14.185
+        ],
+        [
+          -17.575,
+          -5.0786781503174785,
+          16.335
+        ],
+        [
+          -21.04,
+          -5.116111943234008,
+          -1.7
+        ],
+        [
+          -16.259999999999998,
+          -5.142686250845852,
+          -1.6999999999999995
+        ],
+        [
+          -21.04,
+          -5.190440024268218,
+          -3.8
+        ],
+        [
+          -16.259999999999998,
+          -5.105848966308193,
+          -3.8
+        ],
+        [
+          -21.04,
+          -5.131941789667657,
+          -5.9
+        ],
+        [
+          -16.259999999999998,
+          -5.201143818182563,
+          -5.9
+        ]
+      ],
+      "windows": 6,
+      "lamps": 8,
+      "surfaces": [
+        "wood",
+        "tile",
+        "plaster",
+        "stone"
+      ]
+    },
+    "pineRoots": [
+      [
+        -22.46,
+        0.54,
+        11.7
+      ],
+      [
+        -24,
+        0.85,
+        7.54
+      ],
+      [
+        -22.48,
+        0.78,
+        4.1
+      ],
+      [
+        -24.29,
+        0.87,
+        -0.66
+      ],
+      [
+        -22.38,
+        0.43,
+        -6.27
+      ],
+      [
+        -20.03,
+        0.88,
+        -9.12
+      ],
+      [
+        -16.45,
+        0.82,
+        -9.83
+      ],
+      [
+        -12.86,
+        0.42,
+        -10.02
+      ],
+      [
+        -6.17,
+        0.5769699829593472,
+        23.09
+      ],
+      [
+        11.24,
+        0.045567757589214775,
+        18.91
+      ],
+      [
+        1.91,
+        0.10720214102410161,
+        30.25
+      ]
+    ],
+    "culms": 102,
+    "fans": 4356,
+    "shoots": 6766
+  },
+  "terrain": {
+    "peak": 0.9625788331031799,
+    "cells": 6120,
+    "vertices": 3121,
+    "rim": 120
+  },
+  "uiSimulatedSizes": [
+    [
+      320,
+      568
+    ],
+    [
+      360,
+      800
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      430,
+      932
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      810,
+      360
+    ],
+    [
+      1060,
+      700
+    ],
+    [
+      1440,
+      900
+    ],
+    [
+      1920,
+      1080
+    ],
+    [
+      2400,
+      1000
+    ]
+  ],
+  "walkOrder": [
+    "garden/sunset",
+    "moonGate/sunset",
+    "gallery/sunset",
+    "overview/sunset",
+    "fish/sunset",
+    "tea/sunset",
+    "rockery/sunset",
+    "rockery/moonlight",
+    "overview/moonlight",
+    "starlight/moonlight"
+  ],
+  "offlineWebGL": "Chromium SwiftShader, portrait 390 x 844. H, Esc, auto walk, manual interruption and final verse. No HTTP requests.",
+  "offlineFallback": "WebGL disabled, four couplets in poem dialog and recipient verified.",
+  "glb": {
+    "filename": "changyi-pavilion.glb",
+    "validatorErrors": 0,
+    "validatorWarnings": 0,
+    "validatorInfos": 368,
+    "loaderRoundTrip": true,
+    "embeddedImages": 48,
+    "colorInstances": 100312,
+    "portableColors": 343,
+    "normalMaps": 14,
+    "lamps": 8,
+    "directionals": 2,
+    "cameras": 1,
+    "triangles": 25856375,
+    "instances": 89190,
+    "bytes": 115704040,
+    "modelBounds": [
+      27.85598373413086,
+      12.582676887512207,
+      43.311418207586904
+    ],
+    "ground": {
+      "grassRoots": 50491,
+      "maxRootErrorMetres": 6.169501444155609e-07,
+      "shrubSprays": 242,
+      "maxShrubErrorMetres": 3.859044311761012e-07,
+      "willowVertices": 61344,
+      "minWillowClearanceMetres": 0.44035470944818234
+    },
+    "sha256": "e992a07dc251942ff22a373a869cb80bbf9941da1d73d4c6c3c4f3836b5c819f"
+  },
+  "keepsakes": {
+    "长衣亭·临水.png": {
+      "dimensions": [
+        1642,
+        1184
+      ],
+      "sha256": "4b1ff1109c07d672916235ab5b9344004efddf869eac05e9811e28f2140b703a",
+      "size": 3292912
+    },
+    "相依峰·夕照.png": {
+      "dimensions": [
+        1642,
+        1184
+      ],
+      "sha256": "c7caf8137ac21e6080fb70f548c69de04862336200d11b64e4e5180fb7e49fd2",
+      "size": 3914670
+    },
+    "相依峰·月夜.png": {
+      "dimensions": [
+        1642,
+        1184
+      ],
+      "sha256": "1cf86a3305ca99a1f6a317408b2354f9b2b20ea3c3820ffdc1aa48a7004d84de",
+      "size": 3395735
+    },
+    "檐铃寄春·夕照.png": {
+      "dimensions": [
+        1600,
+        1346
+      ],
+      "sha256": "9c132f9534407fff3dad467b4c7b375f6f7b8f220fc82a88ad198e67353f4a05",
+      "size": 3345850
+    },
+    "檐铃寄春·月夜.png": {
+      "dimensions": [
+        1600,
+        1346
+      ],
+      "sha256": "fc67bda5ca68affc6cdc185b5cb5291b3f6ba9a3ee345656310fbe5d52d80af6",
+      "size": 2853596
+    },
+    "檐下听风·茶席.png": {
+      "dimensions": [
+        1600,
+        1346
+      ],
+      "sha256": "a0b822b3b4c07988eb8b6e24d8acee2e51748abc6e3f3db6dd79c6846485f41b",
+      "size": 3494968
+    }
+  },
+  "offlineHTML": {
+    "sha256": "b823de576160bf5a826c8a1c2188c3203adee42bfd03859d0326f45e462a91cc",
+    "bytes": 6120984
+  },
+  "portraitView": "390 × 844, night, bell",
+  "menuChecks": {
+    "viewports": 10,
+    "destinations": [
+      "bell",
+      "boat",
+      "inside",
+      "tea",
+      "gallery",
+      "rockery",
+      "overview"
+    ]
+  },
+  "mainSceneMaterialChecks": [
+    "wood",
+    "plaster",
+    "tile",
+    "stone",
+    "painted silk lamp",
+    "jade",
+    "bronze"
+  ]
+}

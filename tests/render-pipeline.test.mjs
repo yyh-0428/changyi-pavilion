@@ -133,6 +133,8 @@ test('V16 water reuses an existing PCF shadow target and safely clears disposed 
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   lake.water.onBeforeRender(renderer,scene,camera);
   assert.equal(uniforms.waterShadowReady.value,1);assert.equal(uniforms.waterShadowMap.value,sun.shadow.map.texture);assert.deepEqual(uniforms.waterShadowTexel.value.toArray(),[1/512,1/512]);
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;lake.water.onBeforeRender(renderer,scene,camera);
+  assert.equal(uniforms.waterShadowReady.value,1);assert.equal(uniforms.waterShadowMap.value,sun.shadow.map.texture);
   renderer.shadowMap.type=THREE.VSMShadowMap;lake.water.onBeforeRender(renderer,scene,camera);
   assert.equal(uniforms.waterShadowReady.value,0);assert.equal(uniforms.waterShadowMap.value,null);
   sun.shadow.map.dispose();sun.shadow.map=null;renderer.shadowMap.type=THREE.PCFShadowMap;

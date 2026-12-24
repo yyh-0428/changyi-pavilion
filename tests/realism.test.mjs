@@ -48,12 +48,14 @@ test('physical surface maps stay within texture budget and carry valid colour an
   const again = createArchitecturalSurfaces(surfaceImages);
   const digest = texture => createHash('sha256').update(pixels(texture)).digest('hex');
   for (const [name, surface] of Object.entries(surfaces)) for (const slot of Object.keys(surface)) assert.equal(digest(surface[slot]), digest(again[name][slot]));
-  for (const name of ['wood', 'bark', 'tile']) {
-    const map = surfaces[name].map, data = pixels(map), width = map.image.width;
-    assert.equal(map.userData.source, `authored-${name}-v6`);
-    for (let k = 0; k < width; k++) for (let c = 0; c < 3; c++) {
+  for (const name of ['wood','bark','stone','crag','tile']) {
+    const map = surfaces[name].map, data = pixels(map), {width,height} = map.image;
+    assert.equal(map.userData.source, name==='tile'?'authored-tile-v6':`polyhaven-${name}-52`);
+    for (let k = 0; k < height; k++) for (let c = 0; c < 3; c++) {
       assert.equal(data[(k * width) * 4 + c], data[(k * width + width - 1) * 4 + c], `${name} horizontal repeat seam`);
-      assert.equal(data[k * 4 + c], data[((width - 1) * width + k) * 4 + c], `${name} vertical repeat seam`);
+    }
+    for(let k=0;k<width;k++)for(let c=0;c<3;c++){
+      assert.equal(data[k * 4 + c], data[((height - 1) * width + k) * 4 + c], `${name} vertical repeat seam`);
     }
   }
 });

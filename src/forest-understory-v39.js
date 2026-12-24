@@ -1,3 +1,4 @@
+import {SUN_DIRECTION} from './scenic-composition.js';
 // Compact closed vegetation masses for the lake's distant mixed woodland.
 // A second ecological stratum, not replicas of the original mature trees.
 // Actual triangulated slope anchors, correlated patch density, and a strict
@@ -20,21 +21,21 @@ function lunarClear(x,y,z){
 export const UNDERSTORY_TRIANGLE_BUDGET=370000;
 export function makeForestUnderstory(data,budget=UNDERSTORY_TRIANGLE_BUDGET){
  const position=[],indices=[],sunset=[],moonlight=[],detail=[],sites=[];
- const dayLight=[-.833,.408,.372],nightLight=MOON_DIRECTION;
+ const dayLight=SUN_DIRECTION,nightLight=MOON_DIRECTION;
  const candidates=[];
  // Denser in real forest patches, with a more open littoral transition.
  // Collect candidates first so an over-budget selection cannot remove an
  // entire azimuth sector or an entire outer ring.
- const bands=[[82,112,2.80,7],[112,235,3.20,6],[235,356,4.30,5],[356,505,5.30,5]];
+ const bands=[[64,112,2.08,6],[112,235,3.20,6],[235,356,4.30,5],[356,505,5.30,5]];
  for(const [lo,hi,step,sides] of bands)for(let i=-Math.ceil(hi/step);i<=Math.ceil(hi/step);i++)for(let j=-Math.ceil(hi/step);j<=Math.ceil(hi/step);j++){
   const x=(i+.10+.80*hash(i,j,lo))*step,z=(j+.10+.80*hash(i,j,lo+1))*step,r=Math.hypot(x,z);
   if(r<lo||r>=hi)continue;
-  const hit=surfaceAt(data,x,z);if(!hit||hit.y<(lo<112?1.25:.25)||hit.up<.48)continue;
+  const hit=surfaceAt(data,x,z);if(!hit||hit.y<(lo<112?.69:.25)||hit.up<.48)continue;
   const cover=forestCover(x,z,hit.y,hit.up),patch=.64*noise(x*.037+3,z*.037-11)+.36*noise(x*.105,z*.105+5),chance=smooth((cover-.13)/.55)*(.40+.55*smooth((patch-.18)/.60));
   // Low shrubs occur in coherent thickets, leaving the meadow open.
-  if(hash(i,j,lo+2)>chance*(lo<112?.36*smooth((patch-.33)/.38):.89))continue;
+  if(hash(i,j,lo+2)>chance*(lo<112?.90*smooth((patch-.20)/.40):.89))continue;
   const seed=hash(i,j,lo+3),phase=TAU*hash(i,j,lo+4),pine=hash(i,j,lo+7)>.64;
-  const mature=smooth((r-93)/42),height=(.58+(.45+.96*mature)*seed+1.05*mature)*(lo>=235?1.22:1);
+  const mature=smooth((r-93)/42),height=(.58+(lo<112?.75*patch*seed+.47*patch:0)+(.45+.96*mature)*seed+1.05*mature)*(lo>=235?1.22:1);
   const rx=step*(.36+.23*hash(i,j,lo+5)),rz=rx*(.68+.48*hash(i,j,lo+6));
   const n=lo<112?3:1,rings=lo<112?3:2;
   candidates.push({x,z,hit,r,seed,phase,pine,height,rx,rz,i,j,lo,sides,rings,n,patch,priority:hash(i,j,lo+88),cost:n*2*rings*sides});
@@ -49,7 +50,7 @@ export function makeForestUnderstory(data,budget=UNDERSTORY_TRIANGLE_BUDGET){
   // as shrubs instead of uniformly flattened, isolated boulders.
   for(let l=0;l<n;l++){
    const angle=phase+l*TAU/3,shift=n===1?0:.35+.10*hash(i+l,j,lo+33),cx=x+rx*shift*Math.cos(angle),cz=z+rz*shift*Math.sin(angle),ground=surfaceAt(data,cx,cz);
-   if(!ground||ground.y<.7&&lo<112)continue;
+   if(!ground||ground.y<.48&&lo<112)continue;
    const size=n===1?1:.63+.12*hash(i+l,j,lo+34),h=height*(n===1?1:.79+.37*hash(i+l,j,lo+35)),a0=phase+l*1.7;
    const vertices=[[cx,ground.y-.25,cz]],normals=[[0,-1,0]],shades=[.55];let valid=true;
    for(let row=0;row<rings&&valid;row++)for(let k=0;k<sides;k++){

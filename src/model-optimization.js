@@ -62,7 +62,11 @@ export function batchModel(root) {
     if (!uses.color) geometry.deleteAttribute('color');
     const { normal, uv, color } = geometry.attributes;
     if (normal) {
-      const attribute = new THREE.Int16BufferAttribute(new Int16Array(normal.count * 3), 3, true);
+      // For matte wood, garden stone and foliage an 8-bit signed normal has at most
+      // 0.4 degree of angular error. Keep fine specular edges at 16 bits.
+      const matte=['桃树·一年生枝','wood','darkWood','tile','tileLight','bark','stone','stoneDark','bankRock','tileDark','月洞门·手作青砖','园趣·花瓣与细叶','山石·青灰石灰岩','园趣·细叶脉络'].includes(object.material.name);
+      const attribute = matte ? new THREE.Int8BufferAttribute(new Int8Array(normal.count*3),3,true)
+        : new THREE.Int16BufferAttribute(new Int16Array(normal.count * 3), 3, true);
       attribute.setUsage(normal.usage);
       for (let i = 0; i < normal.count; i++) attribute.setXYZ(i, normal.getX(i), normal.getY(i), normal.getZ(i));
       geometry.setAttribute('normal', attribute);

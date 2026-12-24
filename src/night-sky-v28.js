@@ -36,7 +36,7 @@ export const nightSkyFragment = /* glsl */`
     vec2 cell=floor(grid),f=fract(grid)-.5;
     cell.x=mod(cell.x,cells.x);
     float seed=starHash(vec3(cell,19.1));
-    if(seed<.938)return vec3(0.0);
+    if(seed<.883)return vec3(0.0);
     vec2 shift=(vec2(starHash(vec3(cell,2.1)),starHash(vec3(cell,8.4)))-.5)*.48;
     float cosLat=sqrt(max(.0001,1.0-d.y*d.y));
     vec2 angularCell=vec2(TAU/cells.x*cosLat,3.141592653589793/cells.y);
@@ -72,7 +72,7 @@ export const nightSkyFragment = /* glsl */`
     // Derivatives are evaluated unconditionally before divergent branches.
     vec3 rayDx=dFdx(d),rayDy=dFdy(d);
     float footprint=max(length(rayDx),length(rayDy));
-    vec4 atmosphere=textureCube(skyProbe,d);
+    vec4 atmosphere=textureCube(skyProbe,weatherRay(d));
     float mu=dot(d,moonDirection);
     vec2 lunar=vec2(dot(d,moonRight),dot(d,moonUp))/moonRadius;
     vec2 dx=dFdx(lunar),dy=dFdy(lunar);
@@ -90,6 +90,9 @@ export const nightSkyFragment = /* glsl */`
     }
     // Alpha in the low-resolution probe is effective cloud transmission,
     // including the original horizon fade. Composite in linear HDR once.
+    float arc=length(d-moonDirection);
+    atmosphere.rgb*=vec3(.65,.99,1.2);
+    atmosphere.rgb+=vec3(.215,.408,.56)*exp(-arc*43.)+vec3(.036,.084,.113)*exp(-arc*9.);
     gl_FragColor=vec4(atmosphere.rgb+celestial*atmosphere.a,1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

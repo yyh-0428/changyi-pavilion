@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="../seal.svg"><title>长衣亭 · V54 与 V55 画面对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#273b32;background:#f5f2ec;font:16px system-ui,"PingFang SC",sans-serif}main{margin:auto;width:min(96%,145vh,1600px);padding:18px 0}header,nav,footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}header,footer{justify-content:space-between}h1{font:600 24px "Songti SC",serif;margin:0}p{margin:0;font-size:14px;color:#645c51}nav{margin:15px 0}button{font:inherit;cursor:pointer;color:inherit;border:1px solid #d4cec1;padding:7px 14px;background:transparent;border-radius:5px}button[aria-pressed=true]{color:white;background:#324c42;border-color:#324c42}figure{margin:0;position:relative;overflow:hidden;aspect-ratio:1500/940;--x:50%;background:#e5e0d8}img{position:absolute;width:100%;inset:0}#before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}b{position:absolute;top:12%;font-size:14px;padding:6px 12px;background:#132823cf;color:white;font-weight:500}#left{left:0}#right{right:0}i{position:absolute;left:var(--x);height:100%;width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 6px #0004}i:after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;font:23px/38px sans-serif;width:38px;text-align:center;background:white;box-shadow:0 1px 7px #0002}
+input{position:absolute;opacity:0;cursor:ew-resize;inset:0;margin:0;width:100%;height:100%;touch-action:pan-y}figure:focus-within{outline:2px solid #867651;outline-offset:2px}footer{margin-top:14px}footer div{display:flex;gap:6px}@media(max-width:650px){nav{display:grid;grid-template-columns:repeat(4,1fr)}button{font-size:13px;padding:7px 1px}b{padding:3px 5px;font-size:12px}h1{font-size:20px}footer{gap:14px}footer div{width:100%}footer button{flex:1}}
+
+.versions{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #d9d6c9}
+.versions a{color:#4a6457;text-decoration:none;font:14px/1.7 system-ui,sans-serif}
+.versions a:first-child{margin-right:auto}
+.versions a[aria-current],.versions a:hover{color:#873e28;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:690px){.versions a:first-child{width:100%}.versions a{font-size:13px}}
+</style><main><div class="versions" role="navigation" aria-label="选择对照版本"><a href="../index.html">← 进入长衣亭</a><a href="index.html">V55 → V56</a><a href="v54-v55.html" aria-current="page">V54 → V55</a><a href="v53-v54.html">V53 → V54</a><a href="v52-v53.html">V52 → V53</a><a href="v51-v52.html">V51 → V52</a></div><header><h1>长衣亭 · 松汀春色</h1><p>精细画质　1500 × 940　相同机位与光照</p></header><nav></nav><figure><img id="after" alt="V55"><img id="before" alt="V54"><b id="left">V54 旧景</b><b id="right">V55 新景</b><i></i><input type="range" value="50" aria-label="左侧原版所占比例"></figure><footer><p id="note"></p><div><button data-x="100">只看 V54</button><button data-x="50">左右对照</button><button data-x="0">只看 V55</button></div></footer></main>
+<script>
+const scenes=[
+  [
+    "西廊松坡",
+    "这片松坡曾经共用踏脚石材质。看草与岩石怎样接到水面。",
+    "images/178c6fd53a7a68ef3186.webp",
+    "images/ae94c38c1eddc9d24eab.webp"
+  ],
+  [
+    "松下近景",
+    "留意夕阳里的草穗、杜鹃叶脉，以及松根周围的高低差。",
+    "images/53c0b95127ab02756ac1.webp",
+    "images/d0dc56644c13aa57596b.webp"
+  ],
+  [
+    "临水回望",
+    "从湖上回看西廊，岸边的松枝、灌木和倒影一起变化。",
+    "images/6dc06c857d32efa2a8e1.webp",
+    "images/91d3ff32c7956ad3f79c.webp"
+  ],
+  [
+    "花间月洞",
+    "沿着弯曲的石路，隔着月洞门看长衣亭。",
+    "images/9e65e87e454685401078.webp",
+    "images/72e910df0f542ddbaaa4.webp"
+  ],
+  [
+    "南庭小径",
+    "看旧青石之间的泥土、低矮的蕨和竹林下的花丛。",
+    "images/2c1f68fbcdf432a7c03d.webp",
+    "images/19fd8b3f1e6886985ebe.webp"
+  ],
+  [
+    "草际花径",
+    "看石灯下的鸢尾花瓣、草叶弯曲的方向与步道边缘。",
+    "images/127f9facd42fd36d11e2.webp",
+    "images/fefb80cf267993b271aa.webp"
+  ],
+  [
+    "曲径入园",
+    "俯瞰南庭和西廊，远处两片松坡连在一起。",
+    "images/0e32bcb17166453a22fd.webp",
+    "images/42aaedcd17ec1aefa261.webp"
+  ],
+  [
+    "临水观亭",
+    "这里保留 V54 取景，方便对照亭畔、远山和湖面。",
+    "images/fe297bc283aeda836fb5.webp",
+    "images/1daca8988c3322a8bfb0.webp"
+  ]
+];
+const q=s=>document.querySelector(s),r=q('input');
+function place(x){r.value=x;q('figure').style.setProperty('--x',x+'%');q('#left').hidden=x<20;q('#right').hidden=x>80;q('i').hidden=x==0||x==100;document.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x==x))}
+r.oninput=()=>place(+r.value);
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>place(+b.dataset.x));
+scenes.forEach(([name,note,a,b],j)=>{const t=document.createElement('button');t.textContent=name;q('nav').append(t);t.onclick=()=>{q('#before').src=a;q('#after').src=b;q('#before').alt=name+' · V54';q('#after').alt=name+' · V55';q('#note').textContent=note;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===t));}});
+q('nav button').click();place(50);
+</script></html>

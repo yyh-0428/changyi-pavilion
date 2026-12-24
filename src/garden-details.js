@@ -1,12 +1,16 @@
+import {turnedSurface,fallenPetal} from './tea-surfaces.js';
+import {meadowBlooms} from './meadow-blooms.js';
+import {bankSedges} from './bank-sedges.js';
 import * as THREE from 'three';
 import { beveledBoxGeometry } from './architecture-geometry.js';
-import { peachLeafGeometry } from './detail-geometry.js';
+import {PAVING_TOP} from './architecture-geometry.js';
 import {plantCurve} from './plant-layout.js';
 import {woodRings,woodMesh,ringAttachment,add as add3,mul,unit} from './plant-tube-v33.js';
 import {peachLeafMesh,ornamentFrame} from './plant-organ-v33.js';
 import {POT_SITES,IRIS_SITES,irisClumps} from './garden-planting-v33.js';
 import { detailRandom, timberUV } from './surface-finishing.js';
-import { hollowSpoutGeometry, irisPetalGeometry, createGardenLeafSurface } from './garden-geometry.js';
+import {addTeaCraft} from './tea-craft.js';
+import { irisPetalGeometry, createGardenLeafSurface } from './garden-geometry.js';
 
 const TAU = Math.PI * 2;
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -14,12 +18,12 @@ const r = (i, salt = 0) => detailRandom(i, 200 + salt);
 
 // All additions use their own deterministic fields and are placed after the
 // original garden has finished. No placement or colour seed is shared with V6.
-export function addGardenDetails({ garden, pavilion, gate, mats, porcelain, surfaces }) {
+export function addGardenDetails({ garden, pavilion, gate, mats, porcelain, surfaces, shelter, cover,groundAt }) {
   const counts = { planters: 0, bambooCulms: 0, irisFlowers: 0, pebbles: 0, fallenPetals: 0, teaObjects: 0 };
   const accents = new THREE.MeshStandardMaterial({ name: '园趣·花瓣与细叶', color: '#ffffff', vertexColors: true, roughness: .8, side: THREE.DoubleSide });
   const pottery = new THREE.MeshStandardMaterial({ name: '陶盆·窑变灰褐', color: '#796b57', ...surfaces.tile, normalScale: new THREE.Vector2(.25, .25), roughness: .9 });
   const earth = new THREE.MeshStandardMaterial({ name: '盆土', color: '#453f2d', ...surfaces.stone, roughness: .96 });
-  const teaLiquid = new THREE.MeshPhysicalMaterial({ name: '茶汤·琥珀清润', color: '#69501f', roughness: .14, metalness: 0, ior: 1.333, clearcoat: .30, clearcoatRoughness: .10 });
+  const teaLiquid = new THREE.MeshPhysicalMaterial({ name: '茶汤·琥珀清润', color: '#b58138', vertexColors:true, roughness: .049, metalness: 0, ior: 1.333, clearcoat: 0 });
   const foliage = new THREE.MeshStandardMaterial({ name: '园趣·细叶脉络', color: '#ffffff', vertexColors: true, ...createGardenLeafSurface(), normalScale: new THREE.Vector2(.20,.20), roughness: .72, side: THREE.DoubleSide });
   let id = 0;
   const add = (geometry, material, position, parent, name, tint) => {
@@ -37,16 +41,11 @@ export function addGardenDetails({ garden, pavilion, gate, mats, porcelain, surf
   };
   const box = (w, h, d, x, y, z, material, parent, name) => {
     const geometry = beveledBoxGeometry(w, h, d, Math.min(.003, h * .12));
-    if (material === mats.darkWood || material === mats.wood) timberUV(geometry, 'x');
+    if (material === mats.darkWood || material === mats.wood) timberUV(geometry, d>w?'z':'x');
     return add(geometry, material, v(x, y, z), parent, name);
   };
   const tube = (points, radius, material, parent, name, tint) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 10, radius, 5, false), material, null, parent, name, tint);
-  const lathe = (profile, material, position, parent, name, segments = 32) => add(new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), segments), material, position, parent, name);
-  const leaf = (position, length, width, a, lean, parent, tint = '#74814e') => {
-    const geometry = peachLeafGeometry(); geometry.scale(width / .076, length / .26, length / .26); geometry.rotateX(Math.PI / 2);
-    const item = add(geometry, foliage, position, parent, '园趣·卷曲叶', tint);
-    item.rotation.set(lean, a, .12); return item;
-  };
+  const lathe = (profile, material, position, parent, name, segments = 32) => add(turnedSurface(profile,segments), material, position, parent, name);
   function pebble(x, y, z, scale, parent, i) {
     const geometry = new THREE.IcosahedronGeometry(1, 1), p = geometry.attributes.position, n = geometry.attributes.normal;
     const uv = new Float32Array(p.count * 2);
@@ -145,48 +144,54 @@ export function addGardenDetails({ garden, pavilion, gate, mats, porcelain, surf
       tube([v(bx,0,bz),v(bx+.024,h*.67,bz),end],.007,accents,group,'临水·鸢尾花茎','#677d4e');
       // Calyx / ovary supports all six tepals on the stem end.
       lathe([[0,-.021],[.013,-.016],[.021,.006],[.015,.022],[0,.022]],accents,end.clone(),group,'临水·鸢尾花托',10);
-      const flower=new THREE.Group();flower.position.copy(end).add(v(0,.019,0));flower.rotation.y=c.angle;flower.scale.setScalar(.83);group.add(flower);
+      const flower=new THREE.Group();flower.position.copy(end).add(v(0,.019,0));flower.rotation.y=c.angle;flower.scale.setScalar(.52+.17*r(i,77+bed));group.add(flower);
       for(let j=0;j<6;j++){
-        const petal=add(irisPetalGeometry(j>=3),accents,v(0,0,0),flower,'临水·鸢尾花瓣',j<3?'#8672a8':'#b6a6ce');petal.rotation.y=j*TAU/3+(j<3?0:Math.PI/3);
-        // A narrow golden signal on the actual curved outer petal, not a
-        // suspended ellipsoid. Sample the same central petal row positions.
-        if(j<3){const geo=irisPetalGeometry(false),pp=geo.attributes.position,arr=[],uv=[],ix=[];
-          for(let row=1;row<=4;row++){const k=row*5+2;for(const side of [-1,1]){arr.push(pp.getX(k)+side*.005*Math.sin(Math.PI*row/5),pp.getY(k)+.0014,pp.getZ(k));uv.push((side+1)/2,row/4);}if(row<4){const a=(row-1)*2;ix.push(a,a+2,a+1,a+1,a+2,a+3);}}
-          geo.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const mark=add(g,accents,v(0,0,0),flower,'临水·鸢尾金斑','#d6b565');mark.rotation.y=petal.rotation.y;}
+        const phase=c.angle+j*2.4;
+        const petal=add(irisPetalGeometry(j>=3,phase),accents,v(0,0,0),flower,'临水·鸢尾花瓣','#ffffff');
+        petal.rotation.set(.065*Math.cos(phase),j*TAU/3+(j<3?0:Math.PI/3)+.045*Math.sin(phase),.11*Math.sin(phase),'YXZ');
+        petal.scale.set(.90+.16*r(j,178+i),.90+.2*r(i,112+j),.95+.12*r(i,j+bed+95));
       }counts.irisFlowers++;
     }
     for(let i=0;i<12;i++){const a=i*2.399963,rad=.43+r(i,31+bed)*.13;pebble(Math.cos(a)*rad,-.005,Math.sin(a)*rad,.045+r(i,35+bed)*.032,group,i+bed*14);}
   }
   // A handful of petals at the feet of the existing peach trees, on stone and turf.
-  for(const [site,[x,y,z]] of [[-2.7,.679,.9],[-3.15,.679,-.5],[-3.5,-.07,14.7]].entries()) {
+  for(const [site,[x,z]] of [[-2.52,.88],[-2.72,-.47],[-3.5,14.7]].entries()) {
     for(let i=0;i<12;i++) {
       const a=r(i,43+site)*TAU,rad=Math.sqrt(r(i,47+site))*.37;
-      const petal=add(new THREE.SphereGeometry(1,7,4),accents,v(x+Math.cos(a)*rad,y+.008,z+Math.sin(a)*rad),site===2?garden:pavilion,'桃径·零落花瓣',i%3?'#e9b8c1':'#edced0');
-      petal.scale.set(.019,.0035,.030);petal.rotation.set(.1,a,.13);petal.castShadow=false;counts.fallenPetals++;
+      let px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
+      if(site<2){
+        // Leave the flagstone joints clear.
+        const offset=(Math.floor(pz/.62)%2===0)?0:.52;
+        const fit=(q,w)=>w*Math.floor(q/w)+THREE.MathUtils.clamp(q-w*Math.floor(q/w),.026,w-.026);
+        pz=fit(pz,.62);px=fit(px-offset,1.04)+offset;
+      }
+      const py=site===2?groundAt(pz,px):PAVING_TOP;
+      const petal=add(fallenPetal(i+site*14),accents,v(px,py+.00004,pz),site===2?garden:pavilion,'桃径·零落花瓣',i%3?'#ffe2e9':'#fffafa');
+      petal.scale.setScalar(.84+.38*r(i,71+site));petal.rotation.y=a;petal.castShadow=false;counts.fallenPetals++;
     }
   }
 
   // Tea props are scaled to the existing 1.3 m table; original cups stay in place.
   const tea=new THREE.Group();tea.name='亭内·双人茶席细作';pavilion.add(tea);
-  box(.43,.026,.32,-.60,1.446,-.70,mats.wood,tea,'茶席·木茶盘');
-  for(const x of [-.824,-.376]) box(.018,.040,.35,x,1.467,-.70,mats.darkWood,tea,'茶席·茶盘包边');
-  for(const z of [-.869,-.531]) box(.43,.040,.018,-.60,1.467,z,mats.darkWood,tea,'茶席·茶盘包边');
-  for(let i=0;i<5;i++) box(.32,.003,.003,-.60,1.461,-.79+i*.045,mats.darkWood,tea,'茶席·排水细槽');
-  const pot=new THREE.Group();pot.position.set(-.60,1.461,-.70);pot.rotation.y=.28;tea.add(pot);
-  lathe([[0,0],[.071,0],[.102,.035],[.111,.09],[.088,.135],[.062,.15],[0,.15]],porcelain,v(0,0,0),pot,'茶席·青瓷壶身');
-  lathe([[0,0],[.071,0],[.073,.012],[.05,.028],[0,.032]],porcelain,v(0,.15,0),pot,'茶席·青瓷壶盖');
-  add(new THREE.SphereGeometry(.017,12,8),porcelain,v(0,.19,0),pot,'茶席·壶钮');
-  tube([v(-.08,.04,0),v(-.175,.058,0),v(-.17,.135,0),v(-.075,.14,0)],.014,porcelain,pot,'茶席·壶把');
-  add(hollowSpoutGeometry(),porcelain,null,pot,'茶席·中空渐细壶流');
-  // Tea surfaces sit inside the existing hollow cups.
-  for(const z of [-1.02,-.39]) {const teaSurface=add(new THREE.CircleGeometry(.072,32),teaLiquid,v(-.65,1.545,z),tea,'茶席·茶汤');teaSurface.rotation.x=-Math.PI/2;}
-  lathe([[0,0],[.049,0],[.06,.014],[.06,.096],[.05,.11],[0,.11]],porcelain,v(-.95,1.435,-.78),tea,'茶席·小茶罐',24);
-  add(new THREE.CylinderGeometry(.056,.056,.017,24),mats.darkWood,v(-.95,1.553,-.78),tea,'茶席·茶罐木盖');
+  box(.43,.014,.32,-.60,1.442,-.70,mats.darkWood,tea,'茶席·承水底盘');
+  const slatStep=.32/8;
+  for(let i=0;i<8;i++)box(.43,.013,slatStep-.0032,-.60,1.4555,-.86+(i+.5)*slatStep,mats.wood,tea,'茶席·沥水格栅');
+  for(const x of [-.824,-.376]) box(.018,.039,.356,x,1.4545,-.70,mats.darkWood,tea,'茶席·茶盘包边');
+  for(const z of [-.869,-.531]) box(.43,.039,.018,-.60,1.4545,z,mats.darkWood,tea,'茶席·茶盘包边');
+
+  const cutting=branch([v(-.99,1.49,-.49),v(-.99,1.63,-.49),v(-.985,1.82,-.51),v(-.91,1.99,-.49)],.004,.0017,24,tea,mats.bark,'茶席·瓶中枝');
+  addTeaCraft({tea,add,lathe,box,tube,cutting,mats,porcelain,teaLiquid,accents});
   // A small narrow vase with a single twig balances the compact tea set.
-  lathe([[0,0],[.034,0],[.051,.075],[.032,.13],[.019,.20],[.025,.23],[.018,.23],[.014,.19],[.021,.13],[.037,.06],[0,.02]],porcelain,v(-.99,1.435,-.49),tea,'茶席·一枝瓶',24);
-  tube([v(-.99,1.60,-.49),v(-.985,1.82,-.51),v(-.91,1.99,-.49)],.004,mats.bark,tea,'茶席·瓶中枝');
-  leaf(v(-.972,1.82,-.51),.13,.035,1.8,-.4,tea,'#76845b');
-  leaf(v(-.95,1.91,-.50),.10,.030,-.8,-.1,tea,'#879c65');
+  lathe([[0,0],[.034,0],[.035,.009],[.045,.035],[.051,.061],[.052,.077],[.049,.096],[.039,.118],[.026,.146],[.02,.167],[.019,.20],[.022,.22],[.026,.229],[.025,.232],[.021,.233],[.018,.23],[.014,.19],[.021,.13],[.037,.06],[0,.02]],porcelain,v(-.99,1.435,-.49),tea,'茶席·一枝瓶',44);
+  branchLeaf(cutting,15,.53,.067,.016,tea,'#92a976');
+  branchLeaf(cutting,19,3.31,.062,.015,tea,'#a0b779');
+
+  add(bankSedges(shelter),accents,null,garden,'汀岸·莎草与秋穗','#ffffff');
+  if(cover&&shelter){
+    const blooms=meadowBlooms(cover,shelter,groundAt);
+    add(blooms.geometry,accents,null,garden,'庭草·碎花','#ffffff');
+    counts.meadowFlowers=blooms.count;
+  }
   counts.teaObjects=7;
   counts.bonsaiLeaves=bonsaiLeaves; counts.bambooLeaves=bambooLeaves; counts.hollowTeapotSpout=true;
   garden.userData.gardenCraft=counts;

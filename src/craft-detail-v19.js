@@ -72,7 +72,9 @@ export function lanternRadius(t){
 }
 export const LANTERN_BOTTOM=-.81,LANTERN_TOP=-.25,LANTERN_THICKNESS=.0022;
 export function lanternPoint(t,u,inner=false){
-  const a=TAU*u,r=lanternRadius(t)-(inner?LANTERN_THICKNESS:0);
+  const a=TAU*u;
+  const sag=.0045*Math.sin(4*a)**2*Math.sin(Math.PI*t);
+  const r=lanternRadius(t)-sag-(inner?LANTERN_THICKNESS:0);
   return [r*Math.cos(a),mix(LANTERN_BOTTOM,LANTERN_TOP,t),r*Math.sin(a)];
 }
 // Closed thin shell with outward and inward surfaces, plus annular rim faces.
@@ -105,6 +107,8 @@ export function lanternTransmission(u,t){
   const inverse=.054/(r*r+y*y+.018);
   const rim=Math.min(1,t*13,(1-t)*13);
   const rib=Math.pow(.5+.5*Math.cos(TAU*8*u),48);
-  const fibre=.985+.015*Math.cos(TAU*(21*u+7*t))*Math.cos(TAU*13*t);
+  const line=TAU*22*t+.33*Math.sin(8*TAU*u)*Math.sin(Math.PI*t);
+  const pleat=Math.pow(.5+.5*Math.cos(line),4);
+  const fibre=(.973+.027*Math.cos(TAU*(21*u+7*t))*Math.cos(TAU*13*t))*(1-.269*pleat);
   return Math.max(.12,Math.min(1,inverse*(.50+.50*rim)*(1-.26*rib)*fibre));
 }

@@ -33,10 +33,17 @@ test('601 wave poses retain freeboard and fixed-length mooring with both ends at
 });
 test('actual boat geometry fits five dedicated inspection aspect ratios, preserving original camera FOV',()=>{
  const pts=Object.values(data.batches).flatMap(vertices);for(const [w,h,mobile] of [[1440,900,false],[390,844,true],[320,568,true],[768,1024,false],[844,390,false]]){const v=boatInspectionComposition(w/h,mobile);assert.ok(Math.hypot(...sub(v.position,v.target))<70);for(const p of pts){const q=projectDirection(sub(toWorld(p),v.position),v.position,v.target,w/h,mobile);q[0]-=mobile?0:.2;q[1]+=mobile?.09:0;assert.ok(q[2]>0&&Math.abs(q[0])<.9&&Math.abs(q[1])<.9,`${w}x${h}: ${q}`);}}
- // Default desktop view fits full geometry; portrait is intentionally unchanged.
- for(const theme of ['sunset','moonlight']){const v=overviewComposition(theme,false);for(const p of pts){const q=projectDirection(sub(toWorld(p),v.position),v.position,v.target,1.6,false);assert.ok(q[2]>0&&Math.abs(q[0])<.99&&Math.abs(q[1])<.99);}}
+ // The eastern cove clears the opening view. At both times of day,
+ // the nearest corner of the boat sits beyond the right side of the frame.
+ for(const theme of ['sunset','moonlight']){
+  const v=overviewComposition(theme,false);
+  for(const p of pts){
+    const q=projectDirection(sub(toWorld(p),v.position),v.position,v.target,1.6,false);
+    assert.ok(q[2]>0&&q[0]-.2+2*(theme==='sunset'?.087:.068)>1.02);
+  }
+ }
 });
 test('existing shadow budget covers new caster bounds without a third water or shadow pass',()=>{
  for(const key of [[-47,23,21],MOON_DIRECTION.map(x=>x*62)]){const b=cameraBasis(key,[0,0,0]),original=shadowRegionCorners(),points=[...original,...boatShadowPoints(key)];const bounds=(p,axis)=>{const q=p.map(v=>dot(v,axis));return [Math.min(...q)-.5,Math.max(...q)+.5];};const x=bounds(points,b.right),y=bounds(points,b.up),w=x[1]-x[0],h=y[1]-y[0],[tw,th]=shadowMapDimensions(1536,w,h);assert.ok(tw*th<=1536**2);for(const g of Object.values(data.batches))for(const p of vertices(g)){const v=toWorld(p);assert.ok(dot(v,b.right)>=x[0]&&dot(v,b.right)<=x[1]&&dot(v,b.up)>=y[0]&&dot(v,b.up)<=y[1]);}}
- const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/partitionWaterPasses\(\[model.root,model.boatRoot,lakebed,terrain\]\)/);assert.match(main,/extraShadowPoints:boatShadowPoints/);assert.match(main,/modelObjects:\[model.boatRoot\]/);
+ const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');assert.match(main,/partitionWaterPasses\(\[model.root,model.boatRoot,model.outerRoot,lakebed,terrain\]\)/);assert.match(main,/extraShadowPoints:boatShadowPoints/);assert.match(main,/modelObjects:\[model.boatRoot,model.outerRoot\]/);
 });

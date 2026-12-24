@@ -36,7 +36,7 @@ function barkCells(u, v) {
   return { gap: second - nearest, tone };
 }
 
-const FIELD_SEEDS = Object.freeze({ wood: 0, bark: 117, stone: 529, tile: 911, plaster: 380, endgrain: 771, linen: 0, paper: 0, gateBrick: 1207, gateLime: 1561, sediment: 2671 });
+const FIELD_SEEDS = Object.freeze({ patina: 879, wood: 0, bark: 117, stone: 529, tile: 911, plaster: 380, endgrain: 771, linen: 0, paper: 0, gateBrick: 1207, gateLime: 1561, sediment: 2671 });
 function smoothEndRadius(x,a,b){const t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
 function field(kind, u, v) {
   const seed = FIELD_SEEDS[kind];
@@ -77,11 +77,32 @@ function field(kind, u, v) {
     return { color: [color * .98 + lichen * .09, color + lichen * .13, color * .947 + lichen * .10], height: .48 + plates * .10 + fine * .045 - furrow * .35 - fissure * .25 + lenticel * .12, roughness: .80 + plates * .16 + furrow * .1 };
   }
   if (kind === 'stone') {
-    const mineral = noise(u, v, 26, 31, 308), grains = noise(u, v, 235, 221, 552);
-    const pit = Math.pow(1 - fine, 5), quartz = clamp((grains - .76) * 5);
-    const cleft = Math.pow(.5 + .5 * Math.sin((u * 3 + v * 2) * TAU + broad * 8), 34) * .12;
-    const color = .63 + broad * .16 + mineral * .16 + grains * .065 - pit * .34 - cleft * .30;
-    return { color: [color * 1.009 + quartz * .04, color + quartz * .04, color * .975 + quartz * .035], height: .40 + mineral * .15 + fine * .12 + grains * .045 - pit * .38 - cleft, roughness: .72 + mineral * .19 + pit * .20 - quartz * .09 };
+    // Bedded grey limestone. Warp the bedding coordinate before evaluating
+    // both calcite infill and hairline clefts. Isolated pores, not uniform grit.
+    const grain=noise(u,v,241,239,552),deposit=noise(u,v,29,35,308);
+    const shear=.093*(broad-.5)+.035*(deposit-.5)+.009*(fine-.5);
+    const stratum=noise(u+shear,v+shear,6,24,1171);
+    const trace=noise(u+shear,v+shear,7,9,681);
+    const vein=Math.exp(-Math.abs(trace-.54)*69)*(.24+.76*stratum);
+    const fissure=Math.exp(-Math.abs(trace-.495)*108)*clamp((.53-stratum)*3.4);
+    const pit=Math.pow(1-fine,11)*(.18+.82*deposit);
+    const quartz=clamp((grain-.84)*7);
+    const color=.635+.122*broad+.105*stratum+.086*deposit+
+      .073*grain+.137*vein-.176*fissure-.22*pit+.027*quartz;
+    const oxidation=Math.max(0,broad-.61)*.11;
+    return {
+      color:[color+oxidation,color+.003*quartz,color*.985-oxidation],
+      height:.46+.052*deposit+.043*fine+.032*grain-.22*pit+.013*vein-.105*fissure,
+      roughness:.675+.13*deposit+.092*stratum+.14*pit-.051*vein-.028*quartz
+    };
+  }
+  if(kind==='patina'){
+    const rub=noise(u,v,9,51,119);
+    const ox=clamp((.63-broad)*1.8)*(.26+.74*noise(u,v,21,19,18));
+    const scuff=noise(u,v,97,22,812);
+    const gold=.92+.045*rub+.045*scuff-.23*ox;
+    return {color:[gold-.12*ox,gold+.055*ox,gold+.17*ox],height:.5,
+      roughness:.60+.125*scuff+.25*ox+.055*(1-rub)};
   }
   if (kind === 'tile') {
     const ceramicGrain = noise(u, v, 167, 155, 723);
@@ -122,7 +143,9 @@ function field(kind, u, v) {
     // Rib shadows align with the eight existing physical ribs on the sphere UVs.
     const rib = Math.pow(.5 + .5 * Math.cos(u * TAU * 8), 28);
     const rim = Math.pow(Math.abs(Math.cos(v * Math.PI)), 6);
-    const color = .87 + fibre * .09 + cross * .04 - rib * .10 - rim * .09;
+    const hoops=Math.pow(.5+.5*Math.cos(22*TAU*v+.21*Math.sin(8*u*TAU)),4);
+    const stain=noise(u,v,37,48,270);
+    const color=.802+fibre*.12+cross*.055+stain*.063-rib*.154-rim*.18-hoops*.124;
     return { color: [color, color * .993, color * .97], height: .5, roughness: 1 };
   }
   throw new Error(`Unknown surface: ${kind}`);
@@ -186,7 +209,7 @@ function imageField(source, size) {
 }
 
 export function createSurface(kind, sourceImage) {
-  const size = kind === 'linen' || kind === 'paper' ? 128 : kind === 'plaster' || kind === 'endgrain' || kind === 'gateBrick' || kind === 'sediment' ? 256 : 512;
+  const size = kind === 'patina' || kind === 'linen' || kind === 'paper' ? 128 : kind === 'plaster' || kind === 'endgrain' || kind === 'gateBrick' || kind === 'sediment' ? 256 : kind === 'gateLime' ? 384 : 512;
   const colors = new Uint8ClampedArray(size * size * 4), heights = new Float32Array(size * size);
   const roughness = new Uint8ClampedArray(size * size * 4);
   const source = sourceImage ? imageField(sourceImage, size) : null;
@@ -195,24 +218,39 @@ export function createSurface(kind, sourceImage) {
     if (source) {
       // Keep the model's selected wood/clay/bark palette; image grain contributes
       // natural within-material colour variation without multiplying two tints.
-      data.color = [0, 1, 2].map(c => source.pixels[i * 4 + c] / source.means[c] * .77);
+      const grainWeight=kind==='stone'?.52:kind==='tile'?.53:kind==='wood'?.66:1;
+      data.color = data.color.map((value,c) => value*(1-grainWeight)+source.pixels[i*4+c]/source.means[c]*.77*grainWeight);
       const relief = source.luminance[i] - source.low[i];
-      const depth = kind === 'bark' ? .72 : kind === 'wood' ? .42 : .32;
+      const depth = kind === 'bark' ? .72 : kind === 'wood' ? .225 : kind === 'stone' ? .23 : .32;
       // Retain the physical microstructure of timber pores and fired clay.
       // The source is 512²; do not upscale or claim extra scanned resolution.
-      data.height = .5 + relief * depth + (data.height - .5) * (kind === 'bark' ? .12 : .32);
+      data.height = .5 + relief * depth + (data.height - .5) * (kind === 'bark' ? .145 : .426);
       data.roughness = kind === 'bark'
         ? clamp(data.roughness * .48 + (.77 - relief * .22) * .52, .60, .98)
-        : clamp(data.roughness * .66 + (.77 - relief * .22) * .34, .60, .98);
+        : clamp(data.roughness * .77 + (.70 - relief * .47) * .23, .51, .98);
     }
     for (let c = 0; c < 3; c++) colors[i * 4 + c] = clamp(data.color[c]) * 255;
     colors[i * 4 + 3] = 255; heights[i] = data.height;
     // glTF roughness uses G; unused R/B stay white for lossless channel packing.
     roughness.set([255, Math.round(clamp(data.roughness) * 255), 255, 255], i * 4);
   }
+  // The source tiles duplicate their endpoints. Match that convention
+  // after blending the periodic field so a UV wrap has no colour jump.
+  if(source){
+    for(let row=0;row<size;row++){
+      const start=row*size*4;
+      colors.copyWithin(start+(size-1)*4,start,start+4);
+    }
+    colors.copyWithin((size-1)*size*4,0,size*4);
+  }
   const map = textureFromPixels(`${kind}-albedo`, size, colors, true);
   if (source) map.userData.source = `authored-${kind}-v6`;
   if (kind === 'paper') return { map };
+  if(kind==='patina'){
+    const roughnessMap=textureFromPixels('patina-roughness',size,roughness);
+    roughnessMap.userData.gltfMetallicRoughness=true;
+    return {map,roughnessMap};
+  }
   const normals = new Uint8ClampedArray(size * size * 4);
   const sample = (x, y) => heights[((y + size) % size) * size + (x + size) % size];
   const strength = kind === 'bark' ? 4.5 : kind === 'linen' ? .8 : kind === 'plaster' ? 2 : 3.2;
@@ -229,8 +267,115 @@ export function createSurface(kind, sourceImage) {
   return { map, normalMap, roughnessMap };
 }
 
+function raster(source, width, height) {
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(source,0,0,width,height);
+  return ctx;
+}
+
+function surfaceChannel(name,context,color=false){
+  const texture=new THREE.CanvasTexture(context.canvas);
+  texture.name=name;
+  texture.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.anisotropy=8;
+  return texture;
+}
+
+// Decode two offline sheets into standard glTF material slots. Re-normalise
+// the signed slopes after resampling, not the sRGB base colour.
+export function capturedFinish(name,source,detail) {
+  const wood=name==='wood',size=name==='crag'?512:448;
+  const w=wood?384:size,h=wood?512:size;
+  const color=raster(source,source.width,source.height);
+  // Close only the last few texels, keeping the original scan at the centre.
+  const edge=color.getImageData(0,0,source.width,source.height);
+  const ew=edge.width,eh=edge.height;
+  for(let pass=0;pass<2;pass++)for(let j=0;j<4;j++){
+    const alpha=(1-j/4)**2*.5;
+    for(let t=0;t<(pass?ew:eh);t++){
+      const left=(pass?j*ew+t:t*ew+j)*4;
+      const right=(pass?(eh-1-j)*ew+t:t*ew+ew-1-j)*4;
+      for(let c=0;c<3;c++){
+        const a=edge.data[left+c],b=edge.data[right+c];
+        edge.data[left+c]=mix(a,b,alpha);edge.data[right+c]=mix(b,a,alpha);
+      }
+    }
+  }
+  color.putImageData(edge,0,0);
+  const map=surfaceChannel(name+'-albedo',color,true);
+  const normals=raster(detail,w,h),pixels=normals.getImageData(0,0,w,h),data=pixels.data;
+  const divisor=wood?690:155;
+  for(let i=0;i<data.length;i+=4){
+    const x=(data[i]-127.5)/divisor,y=(data[i+1]-127.5)/divisor;
+    const k=127.5/Math.sqrt(x*x+y*y+1);
+    data[i]=127.5+x*k;data[i+1]=127.5+y*k;data[i+2]=127.5+k;
+  }
+  normals.putImageData(pixels,0,0);
+  const rough=raster(detail,256,256),spec=rough.getImageData(0,0,256,256);
+  for(let i=0;i<spec.data.length;i+=4){
+    const g=clamp(.58+spec.data[i+2]/590,.59,.99);
+    spec.data[i]=255;spec.data[i+1]=255*g;spec.data[i+2]=255;
+  }
+  rough.putImageData(spec,0,0);
+  const normalMap=surfaceChannel(name+'-normal',normals);
+  const roughnessMap=surfaceChannel(name+'-roughness',rough);
+  roughnessMap.userData.gltfMetallicRoughness=true;
+  for(const tex of [map,normalMap,roughnessMap])tex.userData.source='polyhaven-'+name+'-52';
+  return {map,normalMap,roughnessMap};
+}
+
 export function createArchitecturalSurfaces(surfaceImages = {}) {
-  const surfaces = Object.fromEntries(['wood', 'bark', 'stone', 'tile', 'plaster', 'endgrain', 'linen', 'paper'].map(kind => [kind, createSurface(kind, surfaceImages[kind])]));
+  const surfaces = Object.fromEntries(['wood', 'bark', 'stone', 'tile', 'plaster', 'endgrain', 'linen', 'paper', 'patina'].map(kind => {
+    const data=surfaceImages[kind+'Detail'],base=surfaceImages[kind];
+    return [kind,base&&data?capturedFinish(kind,base,data):createSurface(kind,base)];
+  }));
+  if(surfaceImages.crag&&surfaceImages.cragDetail)
+    surfaces.crag=capturedFinish('crag',surfaceImages.crag,surfaceImages.cragDetail);
+  // Fired clay has much finer colour than gloss variation, especially across
+  // the laps. Keep its full albedo and trade redundant gloss texels for rock.
+  const tile=surfaces.tile;
+  for(const [key,size] of [['normalMap',384],['roughnessMap',256]]){
+    const tex=tile[key],ctx=raster(tex.image,size,size);
+    if(key==='normalMap'){
+      const img=ctx.getImageData(0,0,size,size),p=img.data;
+      for(let i=0;i<p.length;i+=4){
+        const a=p[i]-127.5,b=p[i+1]-127.5,c=p[i+2]-127.5;
+        const k=127.5/Math.sqrt(a*a+b*b+c*c);
+        p[i]=127.5+a*k;p[i+1]=127.5+b*k;p[i+2]=127.5+c*k;
+      }
+      ctx.putImageData(img,0,0);
+    }
+    tex.image=ctx.canvas;tex.needsUpdate=true;
+  }
   for (const texture of Object.values(surfaces.linen)) texture.repeat.set(8, 24);
   return surfaces;
+}
+
+// Broken calcite bedding and the dark specks of weathered pits. The small
+// repeatable colour field keeps the existing limestone normal and roughness.
+export function gardenMineral(){
+  const n=128,canvas=document.createElement('canvas');
+  canvas.width=canvas.height=n;
+  const ctx=canvas.getContext('2d'),image=ctx.createImageData(n,n);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=(i+.5)/n,y=(j+.5)/n;
+    const grit=noise(x,y,106,104,661),flake=noise(x,y,35,46,241);
+    const age=noise(x,y,6,7,487),slope=noise(x,y,13,10,915);
+    const u=x+.045*age+.007*flake,v=y+.09*slope+.014*flake+.003*grit;
+    const strata=noise(u,v,8,45,646),crack=noise(u,v,5,6,561);
+    const vein=Math.exp(-Math.abs(crack-.5)*113)*(.25+.75*strata);
+    const seam=Math.exp(-Math.abs(crack-.534)*82)*smoothstepLime(slope);
+    const pits=Math.pow(1-grit,6)*(.58+.42*age);
+    const tint=.59+.14*age+.145*strata+.086*flake+.095*grit+.155*vein-.195*seam-.39*pits;
+    const moss=clamp((age-.65)*3.4)*(1-.77*flake);
+    image.data.set([255*clamp(tint-.049*moss),255*clamp(tint+.006*age),255*clamp(tint-.016-.095*moss),255],4*(j*n+i));
+  }
+  function smoothstepLime(x){return THREE.MathUtils.smoothstep(x,.16,.75);}
+  ctx.putImageData(image,0,0);
+  const map=new THREE.CanvasTexture(canvas);map.name='山石·方解石细脉';map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.anisotropy=4;map.colorSpace=THREE.SRGBColorSpace;return map;
 }
